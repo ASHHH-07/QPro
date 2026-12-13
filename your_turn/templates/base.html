@@ -1,0 +1,31 @@
+{% from "icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Your Turn</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='main.js') }}"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap row">
+      <div class="brand">
+        <img width="38" height="38" src="{{ url_for('static', filename='mark.svg') }}" alt="">
+        Your Turn
+      </div>
+      <nav aria-label="Page actions">
+        {% block actions %}
+          <a href="{{ url_for('main.board') }}" target="_blank" rel="noopener">
+            {{ icon('screen') }} Room display {{ icon('external') }}
+          </a>
+        {% endblock %}
+      </nav>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to manage the queue or view your personal ticket.</noscript>
+  {% block content %}{% endblock %}
+</body>
+</html>

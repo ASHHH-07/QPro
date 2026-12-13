@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Room display{% endblock %}
+{% block actions %}<button data-refresh>{{ icon('refresh') }} Refresh</button>{% endblock %}
+{% block content %}
+<main class="wrap board">
+  <p class="eyebrow">Clinic reception</p>
+  <h1>Now calling</h1>
+  {% if calls %}
+  <div class="calls">
+    {% for call in calls %}
+    <div class="panel">
+      <strong>Ticket {{ call.number }}</strong>
+      {{ icon('arrow') }}
+      <span>Counter {{ call.counter }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    <img src="{{ url_for('static', filename='tickets.svg') }}" width="148" alt="">
+    <strong>No active calls</strong>
+    <p>Please take a seat and keep your ticket with you.</p>
+  </div>
+  {% endif %}
+  <p>Refresh to see the latest calls.</p>
+</main>
+{% endblock %}

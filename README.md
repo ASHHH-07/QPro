@@ -2,6 +2,27 @@
 
 Your Turn is a website that helps people take a number, wait comfortably, and find the right counter when called. The first version serves one clinic reception queue with two counters.
 
+## Run Phase 1 locally
+
+The [progress tracker](PROGRESS.md) records the current milestone and test results. Phase 1 supports sign-in, ticket issue, printing, private links, calling and closing. **Refresh the display and ticket pages manually.** The product overview below also describes planned features.
+
+From the repository root in PowerShell, use Python 3.11 or newer.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m flask --app your_turn init-db
+Get-Content .\instance\staff-password.txt
+.\.venv\Scripts\python.exe -m flask --app your_turn run
+```
+
+1. Open the [staff desk](http://127.0.0.1:5000/staff) and sign in as `staff` with the generated password. Open [Room display](http://127.0.0.1:5000/board) in a second tab.
+2. Select **Issue ticket**. Copy the private link into another tab before selecting **Done**. The link is shown only at issue time. **Print ticket** prints the public number and directions. Issue a second fictional ticket the same way.
+3. Select **Call next** at Counter 2. Refresh the display and both personal pages. The first visitor should see **Go to Counter 2** and the second **Waiting**.
+4. Select **Close ticket** at Counter 2. Refresh to see the first ticket marked **Closed** and the call removed. Stop the server with Ctrl+C and repeat the last command to resume the same queue.
+
+The local demo uses JavaScript and a loopback address. Open private links on the same computer. Keep the ignored `instance/` folder private. It holds the SQLite database, generated password and session key. See the [technical guide](TECHNICAL_GUIDE.md#local-setup) for configuration and tests.
+
 ## The problem
 
 A spoken queue call can leave out a Deaf or hard-of-hearing visitor. A display on its own can leave out a blind visitor. Someone who speaks a different language may miss the counter directions, and a person who finds it difficult to stand may stay near the desk to avoid missing their turn. A visitor should be able to get the same ticket call in a format they can use.

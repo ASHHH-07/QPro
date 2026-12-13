@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Staff sign-in{% endblock %}
+{% block content %}
+<main class="login panel">
+  <img class="scene" src="{{ url_for('static', filename='reception.svg') }}" alt="">
+  <form method="post">
+    <p class="eyebrow">Clinic reception</p>
+    <h1>Staff sign-in</h1>
+    <p>Sign in to manage the waiting list and counters.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="primary">Sign in {{ icon('arrow') }}</button>
+  </form>
+</main>
+{% endblock %}

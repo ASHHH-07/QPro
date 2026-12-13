@@ -1,0 +1,195 @@
+import hashlib
+import secrets
+import sqlite3
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from your_turn import create_app
+from your_turn.db import get_db
+
+ISSUE = "/api/staff/tickets"
+QUEUE = "/api/staff/queue"
+CALL = "/api/staff/counters/{}/call-next"
+CLOSE = "/api/staff/tickets/{}/close"
+
+
+class QueueTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.settings = {
+            "TESTING": True,
+            "SECRET_KEY": secrets.token_hex(),
+            "STAFF_PASSWORD": secrets.token_urlsafe(),
+            "DATABASE": Path(directory.name) / "test.sqlite3",
+        }
+        self.start()
+
+    def start(self):
+        self.app = create_app(self.settings)
+        result = self.app.test_cli_runner().invoke(args=["init-db"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.client, self.headers = self.sign_in()
+
+    def sign_in(self):
+        client = self.app.test_client()
+        client.get("/login")
+        with client.session_transaction() as session:
+            csrf = session["csrf"]
+        response = client.post(
+            "/login",
+            data={
+                "username": "staff",
+                "password": self.settings["STAFF_PASSWORD"],
+                "csrf": csrf,
+            },
+        )
+        self.assertEqual(response.status_code, 303)
+        with client.session_transaction() as session:
+            return client, {"X-CSRF-Token": session["csrf"]}
+
+    def post(self, path):
+        return self.client.post(path, headers=self.headers)
+
+    def issue(self):
+        response = self.post(ISSUE)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.cache_control.no_store, True)
+        url = urlsplit(response.json["link"])
+        self.assertEqual((url.path, url.query), ("/ticket", ""))
+        return url.fragment
+
+    def ticket(self, token, status=200):
+        response = self.app.test_client().get(
+            "/api/ticket", headers={"Authorization": f"Bearer {token}"}
+        )
+        self.assertEqual(response.status_code, status)
+        self.assertTrue(response.cache_control.no_store)
+        return response.json
+
+    def test_lifecycle_and_restart(self):
+        first, second = self.issue(), self.issue()
+        self.assertNotEqual(first, second)
+        call = self.post(CALL.format(2)).json
+        self.assertEqual(call["number"], 1)
+        expected = {"calls": [{"call_id": 1, "counter": 2, "number": 1}]}
+        self.assertEqual(self.app.test_client().get("/api/board").json, expected)
+        self.assertEqual(self.ticket(first)["status"], "called")
+        self.assertEqual(self.ticket(first)["counter"], 2)
+        self.assertEqual(self.ticket(second)["status"], "waiting")
+        self.assertIsNone(self.ticket(second)["counter"])
+
+        self.assertEqual(self.post(CLOSE.format(call["id"])).status_code, 204)
+        self.assertEqual(self.client.get("/api/board").json, {"calls": []})
+        self.start()  # New Flask app and connections, same database. Re-run init-db.
+        queue = self.client.get(QUEUE).json
+        self.assertEqual([item["counter"] for item in queue["counters"]], [1, 2])
+        self.assertTrue(all(item["ticket_id"] is None for item in queue["counters"]))
+        self.assertEqual([item["number"] for item in queue["waiting"]], [2])
+        self.assertEqual(self.ticket(first)["status"], "closed")
+        self.assertIsNone(self.ticket(first)["counter"])
+        self.assertEqual(self.ticket(second)["status"], "waiting")
+        self.assertEqual(self.ticket(self.issue())["number"], 3)
+        self.assertEqual(self.post(CALL.format(2)).json["number"], 2)
+
+    def race(self, paths):
+        staff = [self.sign_in() for _ in paths]
+        barrier = threading.Barrier(len(paths), timeout=5)
+
+        def request(path, credentials):
+            client, headers = credentials
+            barrier.wait()
+            return client.post(path, headers=headers)
+
+        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+            return list(pool.map(request, paths, staff))
+
+    def test_two_counters_assign_different_tickets(self):
+        self.issue()
+        self.issue()
+        calls = self.race([CALL.format(1), CALL.format(2)])
+        self.assertEqual([result.status_code for result in calls], [200, 200])
+        self.assertEqual({result.json["number"] for result in calls}, {1, 2})
+        board = self.client.get("/api/board").json["calls"]
+        self.assertEqual([call["counter"] for call in board], [1, 2])
+        self.assertEqual({call["number"] for call in board}, {1, 2})
+        self.assertEqual(self.client.get(QUEUE).json["waiting"], [])
+
+    def test_single_counter_race_preserves_second_ticket(self):
+        self.issue()
+        second = self.issue()
+        results = self.race([CALL.format(1)] * 2)
+        self.assertCountEqual([result.status_code for result in results], [200, 409])
+        self.assertEqual(self.ticket(second)["status"], "waiting")
+
+    def test_concurrent_issue(self):
+        results = self.race([ISSUE] * 5)
+        self.assertEqual(
+            {result.json["number"] for result in results}, set(range(1, 6))
+        )
+
+    def test_conflicts_and_invalid_ids(self):
+        self.assertEqual(self.post(CALL.format(1)).status_code, 409)
+        self.assertEqual(self.post(CALL.format(3)).status_code, 404)
+        self.assertEqual(self.post(CLOSE.format(2**64)).status_code, 404)
+        self.assertEqual(self.post(CLOSE.format(999)).status_code, 404)
+        self.issue()
+        self.assertEqual(self.post(CLOSE.format(1)).status_code, 409)
+        self.post(CALL.format(1))
+        self.assertEqual(self.post(CALL.format(1)).status_code, 409)
+        self.post(CLOSE.format(1))
+        self.issue()
+        self.post(CALL.format(1))
+        self.assertEqual(self.post(CLOSE.format(1)).status_code, 409)
+        self.assertEqual(self.client.get("/api/board").json["calls"][0]["number"], 2)
+
+    def test_staff_and_csrf(self):
+        anonymous = self.app.test_client()
+        self.assertEqual(anonymous.get("/staff").location, "/login")
+        self.assertEqual(anonymous.get(QUEUE).status_code, 401)
+        for path in (ISSUE, CALL.format(1), CLOSE.format(1), "/logout"):
+            self.assertEqual(anonymous.post(path).status_code, 401)
+            self.assertEqual(self.client.post(path).status_code, 403)
+            self.assertEqual(
+                self.client.post(path, headers={"X-CSRF-Token": "wrong"}).status_code,
+                403,
+            )
+        self.assertEqual(anonymous.post("/login").status_code, 403)
+        anonymous.get("/login")
+        with anonymous.session_transaction() as session:
+            data = {"username": "staff", "password": "wrong", "csrf": session["csrf"]}
+        self.assertEqual(anonymous.post("/login", data=data).status_code, 401)
+        self.assertEqual(anonymous.get(QUEUE).status_code, 401)
+        self.assertEqual(self.post("/logout").status_code, 303)
+        self.assertEqual(self.post(ISSUE).status_code, 401)
+
+    def test_private_access_and_expiry(self):
+        token = self.issue()
+        self.assertEqual(self.client.get("/api/ticket").status_code, 401)
+        self.ticket("invalid", 401)
+        self.ticket(secrets.token_urlsafe(32), 401)
+        self.assertEqual(
+            set(self.ticket(token)), {"number", "status", "counter", "updated_at"}
+        )
+        for path in ("/board", "/ticket", "/api/board", QUEUE, "/staff"):
+            self.assertNotIn(token, self.client.get(path).get_data(as_text=True))
+        with self.app.app_context(), get_db() as db:
+            value = db.execute("SELECT token_hash FROM tickets").fetchone()[0]
+            self.assertEqual(value, hashlib.sha256(token.encode()).digest())
+            db.execute("UPDATE tickets SET expires_at = 0")
+        self.ticket(token, 401)
+        self.assertEqual(self.post(CALL.format(1)).status_code, 200)
+
+    def test_call_rollback(self):
+        token = self.issue()
+        with self.app.app_context(), get_db() as db:
+            db.execute("""CREATE TRIGGER reject_call BEFORE INSERT ON calls
+                          BEGIN SELECT RAISE(ABORT, 'failed insert'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.post(CALL.format(2))
+        self.assertEqual(self.ticket(token)["status"], "waiting")
+        self.assertEqual(self.client.get("/api/board").json, {"calls": []})

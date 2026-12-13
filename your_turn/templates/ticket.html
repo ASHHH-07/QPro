@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Your ticket{% endblock %}
+{% block actions %}{% endblock %}
+{% block content %}
+<main class="personal panel" data-ticket="{{ url_for('.ticket_data') }}">
+  <div class="stub">
+    <p class="eyebrow">Clinic reception</p>
+    <h1 id="ticket-number">Your ticket</h1>
+  </div>
+  <div class="details">
+    <h2 id="status">Checking ticket…</h2>
+    <p id="message" role="status"></p>
+    <button data-refresh>{{ icon('refresh') }} Refresh status</button>
+  </div>
+</main>
+{% endblock %}

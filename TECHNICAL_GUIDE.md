@@ -34,9 +34,9 @@ Use a sign-in page to establish the staff session. Protect staff actions against
 2. Generate a VAPID key pair for identifying the sender. The browser receives the public key and submits its push subscription through the authenticated ticket endpoint. Keep the private key on the server. Validate provider endpoints and limit outbound push requests to supported push providers. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
 3. Send a short translated message such as **Ticket 24 — go to Counter 2**. The service worker displays it as a phone notification. If a visitor denies permission, their ticket page continues to show the live status. Store only the information needed to deliver the alert and discard it when the ticket closes or expires.
 
-## Local setup once Phase 1 is implemented
+## Local setup
 
-Have the implementation provide a `your_turn` Flask package, a `requirements.txt`, and an `init-db` command that creates the schema and seeds both counters safely when run again. From the project root in PowerShell, run:
+The `your_turn` Flask package provides an `init-db` command that creates the schema and seeds both counters safely when run again. Run these commands in PowerShell from the project root.
 
 ```powershell
 python -m venv .venv
@@ -45,4 +45,28 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m flask --app your_turn run
 ```
 
-Open `http://127.0.0.1:5000/staff` and `/board` in separate tabs. Sign in using the demo credentials configured for your local instance, then open the private link from **Issue ticket** in a third tab. Use localhost for the three-tab development demo and an HTTPS deployment for phone testing. Run the deployed demo with a production WSGI server and keep the database on persistent storage. [Flask deployment guide](https://flask.palletsprojects.com/en/stable/deploying/)
+Open `http://127.0.0.1:5000/staff` and `/board` in separate tabs. The development username is `staff`. Use `Get-Content .\instance\staff-password.txt` to read the generated password locally. Set `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_SECRET_KEY` before starting Flask to override the local credentials. Do not share or commit them. Only local hosts are accepted in Phase 1.
+
+## Phase 1 behavior
+
+- The database is `instance/queue.sqlite3`. Timestamps use Unix seconds. Ticket numbers increase across restarts. SQLite serializes writes with `BEGIN IMMEDIATE`. A partial unique index prevents two open calls at the same counter.
+- The sign-in form and staff actions require a session CSRF token. Staff JavaScript submits it as `X-CSRF-Token`. An empty queue, busy counter or stale close returns HTTP 409. Refresh the desk before retrying an uncertain action.
+- The private URL fragment is displayed once. The browser sends it as a bearer token to `GET /api/ticket`. SQLite stores only a SHA-256 digest. The link stays usable for 24 hours from issue, including after closure. Expiry leaves the staff queue unchanged. If a link is lost, the visitor can still follow their public number on the board.
+- The room board shows current calls. The personal page and board change on manual refresh. Automatic updates, speech, QR codes, translation, push and deployment remain in the [later phases](BUILD_PLAN.md).
+
+## Verify locally
+
+Run the API, persistence and concurrency tests with the runtime requirements installed.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+```
+
+The optional browser check uses an installed Google Chrome and Playwright. It checks the three pages, including a narrow visitor viewport, simulated clipboard success and denial, and print styles. Both suites use temporary databases.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright
+.\.venv\Scripts\python.exe -m tests.browser_smoke
+```
+
+For the later phone demo, use HTTPS, a production WSGI server and persistent storage. [Flask deployment guide](https://flask.palletsprojects.com/en/stable/deploying/)
