@@ -25,9 +25,12 @@ def close_db(error=None):
 
 def ensure_schema():
     db = get_db()
-    # Rebuild the original two-language CHECK constraint. Rename both sides
+    # Upgrade both the two- and eight-language schemas. Rename both sides
     # of the foreign key so pending deliveries survive the migration.
-    upgrade_push = db.execute("PRAGMA user_version").fetchone()[0] == 0 and db.execute(
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version > 2:
+        raise RuntimeError("This database requires a newer version of QPro.")
+    upgrade_push = version < 2 and db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subscriptions'"
     ).fetchone()
     migrate = """
@@ -47,7 +50,7 @@ def ensure_schema():
                 db.execute(f"ALTER TABLE {table} ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'")
         db.execute("""CREATE INDEX IF NOT EXISTS waiting_by_category
                       ON tickets(category, id) WHERE status = 'waiting'""")
-        db.execute("PRAGMA user_version = 1")
+        db.execute("PRAGMA user_version = 2")
         # Upgrade the original ID-only table without rewriting foreign keys.
         if "slot" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
             db.execute("ALTER TABLE counters ADD COLUMN slot INTEGER CHECK (slot > 0)")

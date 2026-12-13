@@ -1,4 +1,4 @@
-# Your Turn demo rehearsal
+# QPro demo rehearsal
 
 Use fictional tickets. Keep the staff screen and private QR codes off the projector. Only the room display should be visible to the audience.
 
@@ -26,6 +26,7 @@ If a notification fails, keep the live ticket and room display in view. Tell the
 1. Edit Counter 2 and select Homeo. Issue a Normal ticket first and a Homeo ticket second. Check that both have a **Next** marker and that the private pages show the right categories.
 2. Call Counter 2 first. Only the Homeo ticket should change. Call Counter 1 next. The display should announce both numbers in call order, even though the second call has a lower ticket number. Close both tickets.
 3. Choose another language on a ticket, reload, then select **Automatic**. Verify that the manual choice survives reload and automatic mode restores the preferred supported browser language. Confirm the room display keeps its own setting.
+4. Try French, German or Spanish on the board and listen for the counter number. Select Arabic and check that the layout reads right to left. Switch back to the audience’s preferred language before the next call.
 
 ## Recovery checks
 

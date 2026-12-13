@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
     endpoint TEXT NOT NULL,
     p256dh TEXT NOT NULL,
     auth TEXT NOT NULL,
-    language TEXT NOT NULL CHECK (language IN ('en','hi','ml','ta','kn','te','mr','bn')),
+    language TEXT NOT NULL CHECK (language IN (
+        'en','hi','ml','ta','kn','te','mr','bn','fr','de','es','pt','it','ar'
+    )),
     expires_at INTEGER NOT NULL,
     UNIQUE (ticket_id, endpoint)
 );

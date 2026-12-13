@@ -1,6 +1,6 @@
 {
-  "name": "Your Turn",
-  "short_name": "Your Turn",
+  "name": "QPro",
+  "short_name": "QPro",
   "start_url": "/ticket",
   "scope": "/ticket",
   "display": "standalone",

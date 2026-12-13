@@ -1,4 +1,4 @@
-# Your Turn technical instructions
+# QPro technical instructions
 
 ## Stack
 
@@ -48,7 +48,7 @@ Run the sender alongside Flask from the same checkout in a second terminal.
 .\.venv\Scripts\python.exe -m flask --app your_turn send-alerts
 ```
 
-- The browser registers a service worker scoped to `/ticket` and requests permission only on a tap. GET accepts an optional `X-Subscription-ID` containing the SHA-256 hex digest of the current endpoint. PUT accepts the browser subscription JSON with an extra `language` field (`en`, `hi`, `ml`, `ta`, `kn`, `te`, `mr` or `bn`). A language change uses `If-Match: *` to update an existing subscription only. DELETE takes JSON containing `endpoint`. Removing one ticket leaves other tickets on the same browser untouched.
+- The browser registers a service worker scoped to `/ticket` and requests permission only on a tap. GET accepts an optional `X-Subscription-ID` containing the SHA-256 hex digest of the current endpoint. PUT accepts the browser subscription JSON with an extra `language` field (`en`, `hi`, `ml`, `ta`, `kn`, `te`, `mr`, `bn`, `fr`, `de`, `es`, `pt`, `it` or `ar`). A language change uses `If-Match: *` to update an existing subscription only. DELETE takes JSON containing `endpoint`. Removing one ticket leaves other tickets on the same browser untouched.
 - The sender checks for jobs every second, including after restarts. It removes expired subscriptions using the earlier of browser expiry and ticket expiry. Only supported Google FCM, Mozilla and Apple Web Push URLs are accepted. Redirects are disabled. Provider responses 404 and 410 retire that subscription.
 - The sender claims a job before network I/O and makes one attempt with a five-second network timeout. Alerts expire 60 seconds after the call or sooner if the subscription expires. A crash after claiming or a provider failure can lose that alert. Closing or opting out cannot recall a notification already in flight. The board and live page continue independently.
 - Notifications contain the ticket number and counter in the chosen language. Tapping opens the public board. The manifest launches `/ticket` without credentials, so the visitor can paste their original private link in the installed app. The worker does not cache pages or store tokens. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
@@ -78,7 +78,7 @@ Open `http://127.0.0.1:5000/staff` and `/board` in separate windows. The develop
 - The first supported entry in the browser’s language list sets the initial language. Region tags such as ml-IN resolve to ml. English is the fallback. Each page remembers an override locally until the visitor chooses Automatic. The browser stores no ticket tokens in language preferences.
 - Use Tab and Shift+Tab to move between controls, arrow keys to choose a language, Enter or Space to press a button and Escape to close a receipt. The personal status region announces the ticket number and call together. Unchanged polls leave that region untouched.
 - Select **Enable sound** after opening the board. Only new active calls observed while sound is on are announced. Existing calls are shown silently on initial load. Calls arriving together play in call order. Muting stops playback and leaves the numbers visible. Keep the board visible during the demo.
-- Web Audio plays bundled prompts for all eight languages from `your_turn/static/audio/`. Ticket numbers are spoken digit by digit. Counters 1 and 2 use complete directions. Higher numbers use direction and digit clips. Custom names remain visible alongside the spoken number. To regenerate the audio after editing the prompts, install `espeakng-loader==0.2.4` and run `python tools/build_prompts.py` in the same environment. The running app needs no speech generator.
+- Web Audio plays bundled prompts for all 14 languages from `your_turn/static/audio/`. Ticket numbers are spoken digit by digit. Counters 1 and 2 use complete directions. Higher numbers use direction and digit clips. Custom names remain visible alongside the spoken number. To regenerate the audio after editing the prompts, install `espeakng-loader==0.2.4` and run `python tools/build_prompts.py` in the same environment. The running app needs no speech generator.
 
 ### Adding another language
 
@@ -113,7 +113,7 @@ For Android development with a single authorized USB device or emulator, another
 1. Enable **Notify me when it's my turn** on a waiting ticket. Confirm that alerts are on. Open a different ticket on a second device.
 2. Switch to another app on the first device. Call the first ticket at Counter 2. Check for one notification with the matching number and counter and none on the other device.
 3. On a separate ticket, try **Turn off alerts**. Then use a fresh permission context to deny alerts. In both cases, confirm the live page and board still show the call.
-4. On iPhone or iPad, copy the private link in Safari. Choose **Share → Add to Home Screen**. Open Your Turn from its icon, paste the link, select **Open ticket** and enable alerts. Repeat the background check. [Apple WebKit guide](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+4. On iPhone or iPad, copy the private link in Safari. Choose **Share → Add to Home Screen**. Open QPro from its icon, paste the link, select **Open ticket** and enable alerts. Repeat the background check. [Apple WebKit guide](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
 ## Phase 4 deployment
 
@@ -150,7 +150,7 @@ Use a host with persistent local storage, a DNS name pointing to it and ports 80
 
 ```powershell
 $env:YOUR_TURN_PUBLIC_ORIGIN = "https://queue.example.org"
-$env:YOUR_TURN_DATA_DIR = "D:\YourTurnData"
+$env:YOUR_TURN_DATA_DIR = "D:\QProData"
 $env:YOUR_TURN_VAPID_SUBJECT = "mailto:operator@example.org"
 $env:YOUR_TURN_BIND = "0.0.0.0"
 ```

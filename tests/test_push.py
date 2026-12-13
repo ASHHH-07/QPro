@@ -91,7 +91,7 @@ class PushTests(QueueCase):
         self.change(language="ml")
         self.post(CALL.format(2))
         with self.app.app_context(), get_db() as db:
-            db.execute("PRAGMA user_version = 0")
+            db.execute("PRAGMA user_version = 1")
         self.start()
         with self.app.app_context(), patch.object(push, "webpush") as send:
             job = dict(push.take_alert())

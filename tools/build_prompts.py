@@ -78,6 +78,36 @@ PROMPTS = {
         "এক নম্বর কাউন্টারে যান।", "দুই নম্বর কাউন্টারে যান।",
         "অনুগ্রহ করে", "নম্বর কাউন্টারে যান।",
     ],
+    "fr": [
+        "Ticket numéro", "zéro", "un", "deux", "trois", "quatre", "cinq", "six",
+        "sept", "huit", "neuf", "Veuillez vous rendre au guichet un.",
+        "Veuillez vous rendre au guichet deux.", "Veuillez vous rendre au guichet",
+    ],
+    "de": [
+        "Wartenummer", "null", "eins", "zwei", "drei", "vier", "fünf", "sechs",
+        "sieben", "acht", "neun", "Bitte gehen Sie zu Schalter eins.",
+        "Bitte gehen Sie zu Schalter zwei.", "Bitte gehen Sie zu Schalter",
+    ],
+    "es": [
+        "Turno número", "cero", "uno", "dos", "tres", "cuatro", "cinco", "seis",
+        "siete", "ocho", "nueve", "Pase a la ventanilla uno.",
+        "Pase a la ventanilla dos.", "Pase a la ventanilla",
+    ],
+    "pt": [
+        "Senha número", "zero", "um", "dois", "três", "quatro", "cinco", "seis",
+        "sete", "oito", "nove", "Dirija-se ao balcão um.",
+        "Dirija-se ao balcão dois.", "Dirija-se ao balcão",
+    ],
+    "it": [
+        "Biglietto numero", "zero", "uno", "due", "tre", "quattro", "cinque", "sei",
+        "sette", "otto", "nove", "Si presenti allo sportello uno.",
+        "Si presenti allo sportello due.", "Si presenti allo sportello",
+    ],
+    "ar": [
+        "تَذْكِرَة رَقْم", "صِفْر", "وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة",
+        "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "يُرْجَى التَّوَجُّه إِلَى الشُّبَّاك رَقْم وَاحِد.",
+        "يُرْجَى التَّوَجُّه إِلَى الشُّبَّاك رَقْم اِثْنَيْن.", "يُرْجَى التَّوَجُّه إِلَى الشُّبَّاك رَقْم",
+    ],
 }
 
 

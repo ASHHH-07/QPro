@@ -33,7 +33,7 @@ function setupTicket(page) {
       const numbered = t("Counter") + " " + ticket.counter;
       const destination = ticket.counter_name ? ticket.counter_name + " (" + numbered + ")" : numbered;
       status.textContent = t("Go to {destination}", { destination });
-      message.textContent = t("It’s your turn. Please have your ticket ready.");
+      message.textContent = t("You’ve been called. Please have your ticket ready.");
     } else if (ticket.status === "closed") {
       status.textContent = t("Closed");
       message.textContent = t("Your visit at the counter is complete.");

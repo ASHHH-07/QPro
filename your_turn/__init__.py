@@ -1,4 +1,4 @@
-"""Application factory for the Your Turn reception queue."""
+"""Application factory for the QPro reception queue."""
 
 import os
 import re
@@ -58,6 +58,8 @@ def create_app(test_config=None, *, data_dir=None, public_origin=None):
         LANGUAGES={
             "en": "English", "hi": "हिन्दी", "ml": "മലയാളം", "ta": "தமிழ்",
             "kn": "ಕನ್ನಡ", "te": "తెలుగు", "mr": "मराठी", "bn": "বাংলা",
+            "fr": "Français", "de": "Deutsch", "es": "Español",
+            "pt": "Português", "it": "Italiano", "ar": "العربية",
         },
         DATABASE=instance / "queue.sqlite3",
         SECRET_KEY=os.environ.get("YOUR_TURN_SECRET_KEY"),

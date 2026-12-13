@@ -1,7 +1,7 @@
 self.addEventListener("push", event => {
   const { title, body, lang } = event.data.json();
   event.waitUntil(self.registration.showNotification(title, {
-    body, lang, icon: "/static/icon-192.png",
+    body, lang, dir: lang === "ar" ? "rtl" : "ltr", icon: "/static/icon-192.png",
   }));
 });
 

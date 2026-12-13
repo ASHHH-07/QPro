@@ -2,7 +2,7 @@ import { t } from "./language.js";
 
 const unavailable = "Alerts are unavailable here. Follow this page or the room display.";
 const blocked = "Notifications are blocked. You can still follow this page or the room display.";
-const iphone = "On iPhone or iPad, copy the ticket link. In Safari, tap Share, then Add to Home Screen. Open Your Turn, paste the link and enable alerts.";
+const iphone = "On iPhone or iPad, copy the ticket link. In Safari, tap Share, then Add to Home Screen. Open QPro, paste the link and enable alerts.";
 const failed = "Couldn’t confirm your alert settings. Try again or follow this page.";
 const info = "One alert for this ticket. Your number and counter may appear on your lock screen.";
 const enabled = "Alerts are on for this ticket on this device.";

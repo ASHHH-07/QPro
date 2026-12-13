@@ -100,13 +100,13 @@
     <p id="editor-description"></p>
     <div id="name-field">
       <label for="counter-name" data-t>Counter name</label>
-      <input id="counter-name" maxlength="32" autocomplete="off" aria-describedby="name-help">
+      <input id="counter-name" dir="auto" maxlength="32" autocomplete="off" aria-describedby="name-help">
       <p id="name-help" data-t>Leave blank to use the numbered name. Visitors will see this name.</p>
       <label for="counter-category" data-t>Category</label>
       <select class="category-select" id="counter-category"></select>
       <div id="custom-category" hidden>
         <label for="category-name" data-t>Category name</label>
-        <input id="category-name" maxlength="32" autocomplete="off">
+        <input id="category-name" dir="auto" maxlength="32" autocomplete="off">
       </div>
     </div>
     <p id="editor-error" class="error" role="alert" hidden></p>
@@ -119,7 +119,7 @@
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
-    <p class="eyebrow" data-t>Clinic reception</p>
+    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <span data-t>Clinic reception</span></p>
     <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
     <div id="receipt-category"></div>
     <p data-t>Watch the room display for your number.</p>
@@ -128,7 +128,7 @@
     <img id="qr" width="172" height="172" alt="Scan to open this ticket">
     <label for="link">{{ icon('lock') }} <span data-t>Private ticket link</span></label>
     <div class="buttons">
-      <input id="link" readonly>
+      <input id="link" dir="ltr" readonly>
       <button id="copy">{{ icon('copy') }} <span data-t>Copy</span></button>
     </div>
     <p id="copy-status" role="status"></p>

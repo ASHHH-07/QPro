@@ -1,6 +1,6 @@
-# Your Turn
+# QPro
 
-Your Turn helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
+QPro helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
 
 Android notifications passed both the USB test and the public HTTPS retest. The two-ticket browser rehearsal also passed. See the [progress tracker](PROGRESS.md) for the remaining operator check and device details.
 
@@ -35,7 +35,7 @@ For example, if Ticket 1 is Normal and Ticket 2 is Homeo, the Homeo counter call
 
 The desk, room display and ticket page each start in the first supported language in the browser’s preferences, falling back to English. Choose a language from the globe menu to override it. **Automatic** restores browser detection. The desk and sign-in page share a preference. The display and ticket pages remember their own choices.
 
-English, Hindi, Malayalam, Tamil, Kannada, Telugu, Marathi and Bengali are available for the interface, spoken calls and phone notifications. Staff-entered names stay as typed. The public board and notifications omit the category.
+QPro supports 14 languages for the interface, spoken calls and phone notifications. Choose English, Hindi, Malayalam, Tamil, Kannada, Telugu, Marathi, Bengali, French, German, Spanish, Portuguese, Italian or Arabic. Arabic uses a right-to-left layout. Staff-entered names stay as typed. The public board and notifications omit the category.
 
 ## Manage counters
 
@@ -73,7 +73,7 @@ For notifications, keep a second PowerShell window running in the same folder. T
 4. Select **Call next** at Counter 2. The room display should show and announce the first ticket. Check the notification for the ticket number and **Go to Counter 2**. The second ticket stays **Waiting**. Switch back to a hidden page to fetch the latest status immediately.
 5. Select **Mute sound** to follow calls visually. Select **Close ticket** at Counter 2. The call disappears from the board and the personal page shows **Closed**. Stop both processes with Ctrl+C and restart them to resume the same queue.
 
-The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, copy the link and use Safari’s **Share → Add to Home Screen**. Open Your Turn and paste the link. Keep the ignored `instance/` folder private. It holds the SQLite database, generated password, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
+The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, copy the link and use Safari’s **Share → Add to Home Screen**. Open QPro and paste the link. Keep the ignored `instance/` folder private. It holds the SQLite database, generated password, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
 
 ## The problem
 

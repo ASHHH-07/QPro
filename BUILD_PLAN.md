@@ -1,4 +1,4 @@
-# Your Turn build plan
+# QPro build plan
 
 Work through the phases in order. Keep a runnable demo at the end of each phase. Use fictional tickets throughout development and testing.
 

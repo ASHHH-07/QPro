@@ -18,6 +18,9 @@ def check_categories(browser, origin, password):
     desk = context.new_page()
     desk.goto(origin + "/staff")
     expect(desk.locator("html")).to_have_attribute("lang", "ml")
+    expect(desk.locator(".brand")).to_contain_text("QPro")
+    manifest = desk.evaluate("async () => (await fetch('/static/ticket.webmanifest')).json()")
+    assert manifest["name"] == manifest["short_name"] == "QPro"
     choose(desk, "ta")
     desk.locator("#username").fill("staff")
     desk.locator("#password").fill(password)
@@ -79,7 +82,9 @@ def check_categories(browser, origin, password):
     desk.set_viewport_size({"width": 360, "height": 740})
     locales = Path(__file__).parents[1] / "your_turn/static/locales"
     reference = json.loads((locales / "hi.json").read_text(encoding="utf-8"))
-    for code in ["hi", "ml", "ta", "kn", "te", "mr", "bn"]:
+    codes = sorted(path.stem for path in locales.glob("*.json"))
+    assert len(codes) == 13
+    for code in codes:
         labels = json.loads((locales / f"{code}.json").read_text(encoding="utf-8"))
         assert labels.keys() == reference.keys()
         choose(desk, code)
@@ -89,18 +94,23 @@ def check_categories(browser, origin, password):
             labels["Go to {destination}"].format(destination=labels["Counter"] + " 1")
         )
         for page in (visitor, desk):
+            assert page.title().endswith(" · QPro")
+            expect(page.locator("html")).to_have_attribute("dir", "rtl" if code == "ar" else "ltr")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (code, page.title())
 
     # Use a fresh snapshot for each audio pack and check playback through
     # the end of the language-specific direction for counter 13.
     snapshot = {"calls": []}
     board.route("**/api/board", lambda route: route.fulfill(json=snapshot))
-    for n, code in enumerate(["ml", "ta", "kn", "te", "mr", "bn"], start=3):
+    for n, code in enumerate(codes, start=3):
         choose(board, code)
         board.evaluate("played = []")
         snapshot["calls"] = [{"number": n, "counter": 13}]
         board.locator("[data-refresh]").click()
-        verify_call(board, code, [0, n + 1, 13, 2, 4, 14])
+        clips = [0, *(int(digit) + 1 for digit in str(n)), 13, 2, 4]
+        if code in {"ml", "ta", "kn", "te", "mr", "bn", "hi"}:
+            clips.append(14)
+        verify_call(board, code, clips)
 
 
 if __name__ == "__main__":

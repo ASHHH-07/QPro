@@ -4,7 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% endblock %} · Your Turn</title>
+  <meta name="application-name" content="QPro">
+  <meta name="apple-mobile-web-app-title" content="QPro">
+  <title>{% block title %}{% endblock %} · QPro</title>
   <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -15,7 +17,7 @@
     <div class="wrap row">
       <div class="brand" lang="en">
         <img width="38" height="38" src="{{ url_for('static', filename='mark.svg') }}" alt="">
-        Your Turn
+        QPro
         {% if request.endpoint != 'main.login' %}
         <span class="badge" id="live" hidden></span>
         {% endif %}
@@ -26,7 +28,7 @@
           <span class="sr-only" data-t>Language</span>
           <select id="language">
             {% for code, name in config.LANGUAGES.items() %}
-            <option value="{{ code }}" lang="{{ code }}">{{ name }}</option>
+            <option value="{{ code }}" lang="{{ code }}" dir="auto">{{ name }}</option>
             {% endfor %}
             <option value="" data-t>Automatic</option>
           </select>

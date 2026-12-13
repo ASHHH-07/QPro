@@ -1,8 +1,16 @@
-# Your Turn progress
+# QPro progress
 
 **Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).
 
-## Category queues and eight languages
+## QPro and international languages
+
+QPro is the name on the desk, waiting-room board, ticket pages, printouts and Home Screen app. The Python package and server configuration names remain compatible with the earlier commands.
+
+French, German, Spanish, Portuguese, Italian and Arabic bring the total to 14 languages. Each language supports browser detection, manual selection, room announcements and notifications. Arabic pages and notification text use right-to-left direction.
+
+Chrome verified the QPro name and Home Screen manifest, the desk and private pages at 360 px, and playback of each language’s room prompts. Backend tests verified translated notification content and preservation of pending alerts during the database upgrade. The six additional translations and synthesized voices still need review by fluent speakers.
+
+## Category queues and original language support
 
 Existing counters and tickets start in Normal. Staff can assign Homeo or a custom category, share a category across counters and select a served category before issuing each ticket. Calls use arrival order within each category. The board tracks newly active calls even when ticket numbers arrive out of sequence.
 

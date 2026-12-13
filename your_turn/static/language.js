@@ -3,7 +3,7 @@ let messages = {};
 
 const picker = document.querySelector("#language");
 const scope = location.pathname === "/login" ? "/staff" : location.pathname;
-const preference = "your-turn-language:" + scope;
+const preference = "qpro-language:" + scope;
 const title = document.title.split(" · ")[0];
 
 export function t(key, values = {}) {
@@ -33,8 +33,13 @@ export async function setupLanguage() {
     locale => locale.toLowerCase().split("-")[0]).find(code => codes.includes(code)) || "en";
   let choice;
   try {
-    const saved = localStorage.getItem(preference);
+    const legacy = "your-turn-language:" + scope;
+    const saved = localStorage.getItem(preference) ?? localStorage.getItem(legacy);
     if (codes.includes(saved)) choice = saved;
+    if (localStorage.getItem(legacy) !== null) {
+      if (choice) localStorage.setItem(preference, choice);
+      localStorage.removeItem(legacy);
+    }
   } catch {
     // Session-only selection still works when storage is blocked.
   }
@@ -55,7 +60,8 @@ export async function setupLanguage() {
     messages = dictionaries.get(code);
     picker.value = code;
     document.documentElement.lang = code;
-    document.title = t(title) + " · Your Turn";
+    document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+    document.title = t(title) + " · QPro";
     translate(document);
     document.dispatchEvent(new Event("languagechange"));
   }
