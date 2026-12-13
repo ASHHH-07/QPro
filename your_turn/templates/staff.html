@@ -4,62 +4,69 @@
   {{ super() }}
   <form action="{{ url_for('.logout') }}" method="post">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <button class="text">{{ icon('logout') }} Sign out</button>
+    <button class="text">{{ icon('logout') }} <span data-t>Sign out</span></button>
   </form>
 {% endblock %}
+
+{% macro waiting_row(ticket, first) %}
+<li class="row">
+  <strong>{{ icon('ticket') }} <span><span data-t>Ticket</span> <b>{{ ticket.number }}</b></span></strong>
+  <span class="badge" data-t {% if not first %}hidden{% endif %}>Next</span>
+  <time data-time="{{ ticket.issued_at }}"></time>
+</li>
+{% endmacro %}
+
 {% block content %}
-<main class="wrap desk">
+<main class="wrap desk" data-queue="{{ url_for('.staff_queue') }}">
   <div class="heading row">
     <div>
-      <h1>Reception desk</h1>
-      <p>Issue tickets and call visitors in order of arrival.</p>
+      <h1 data-t>Reception desk</h1>
+      <p data-t>Issue tickets and call visitors in order of arrival.</p>
     </div>
     <div class="buttons">
-      <button data-refresh>{{ icon('refresh') }} Refresh</button>
-      <button class="primary" id="issue" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} Issue ticket</button>
+      <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
+      <button class="primary" id="issue" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
   <p id="notice" role="alert" class="error" hidden></p>
   <div class="columns">
     <section class="panel waiting">
-      <h2>Waiting list <span class="count">{{ waiting | length }}</span></h2>
-      {% if waiting %}
-      <ol>
-        {% for ticket in waiting %}
-        <li class="row">
-          <strong>{{ icon('ticket') }} Ticket {{ ticket.number }}</strong>
-          {% if loop.first %}<span class="badge">Next</span>{% endif %}
-          <time data-time="{{ ticket.issued_at }}"></time>
-        </li>
-        {% endfor %}
+      <h2 aria-live="polite" aria-atomic="true"><span data-t>Waiting list</span> <span class="count">{{ waiting | length }}</span></h2>
+      <ol {% if not waiting %}hidden{% endif %}>
+        {% for ticket in waiting %}{{ waiting_row(ticket, loop.first) }}{% endfor %}
       </ol>
-      {% else %}
-      <div class="empty">
+      <template id="waiting-row">{{ waiting_row({}, false) }}</template>
+      <div class="empty" {% if waiting %}hidden{% endif %}>
         <img src="{{ url_for('static', filename='tickets.svg') }}" width="132" height="102" alt="">
-        <strong>No one is waiting</strong>
-        <p>Issue a ticket to add a visitor to the list.</p>
+        <strong data-t>No one is waiting</strong>
+        <p data-t>Issue a ticket to add a visitor to the list.</p>
       </div>
-      {% endif %}
     </section>
     <section class="counters">
-      <h2>Service counters</h2>
+      <h2 data-t>Service counters</h2>
       {% for c in counters %}
-      <article class="panel counter">
-        <div class="row">
-          <h3>{{ icon('counter') }} Counter {{ c.counter }}</h3>
-          {% if c.ticket_id %}<span class="badge busy">Busy</span>
-          {% else %}<span class="badge free">Available</span>{% endif %}
+      <article class="panel counter" data-counter="{{ c.counter }}" aria-labelledby="counter-{{ c.counter }}">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="row">
+            <h3 id="counter-{{ c.counter }}">{{ icon('counter') }} <span><span data-t>Counter</span> {{ c.counter }}</span></h3>
+            <span class="badge busy" data-t {% if not c.ticket_id %}hidden{% endif %}>Busy</span>
+            <span class="badge free" data-t {% if c.ticket_id %}hidden{% endif %}>Available</span>
+          </div>
+          <div class="row active" {% if not c.ticket_id %}hidden{% endif %}>
+            <strong><span data-t>Ticket</span> <b>{{ c.number or '' }}</b></strong>
+            <span><span data-t>Called</span> <time data-time="{{ c.called_at or '' }}"></time></span>
+          </div>
+          <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
         </div>
-        {% if c.ticket_id %}
-        <div class="row active"><strong>Ticket {{ c.number }}</strong>
-          <span>Called <time data-time="{{ c.called_at }}"></time></span>
-        </div>
-        <button data-post="{{ url_for('.close', ticket_id=c.ticket_id) }}">{{ icon('done') }} Close ticket</button>
-        {% else %}
-        <p>No active ticket</p>
-        <button class="call" data-post="{{ url_for('.call_next', counter_id=c.counter) }}"
-          {% if not waiting %}disabled{% endif %}>Call next {{ icon('arrow') }}</button>
-        {% endif %}
+        <button class="finish" aria-describedby="counter-{{ c.counter }}"
+                data-url="{{ url_for('.close', ticket_id=0) }}"
+                data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
+          {{ icon('done') }} <span data-t>Close ticket</span>
+        </button>
+        <button class="call" aria-describedby="counter-{{ c.counter }}" data-post="{{ url_for('.call_next', counter_id=c.counter) }}"
+                {% if c.ticket_id %}hidden{% endif %} aria-disabled="{{ 'false' if waiting else 'true' }}">
+          <span data-t>Call next</span> {{ icon('arrow') }}
+        </button>
       </article>
       {% endfor %}
     </section>
@@ -68,20 +75,21 @@
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
-    <p class="eyebrow">Clinic reception</p>
-    <h2 id="issued">Ticket <span id="number"></span></h2>
-    <p>Watch the room display for your number.</p>
+    <p class="eyebrow" data-t>Clinic reception</p>
+    <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
+    <p data-t>Watch the room display for your number.</p>
   </div>
   <div class="handoff">
-    <label for="link">{{ icon('lock') }} Private ticket link</label>
+    <img id="qr" width="172" height="172" alt="Scan to open this ticket">
+    <label for="link">{{ icon('lock') }} <span data-t>Private ticket link</span></label>
     <div class="buttons">
       <input id="link" readonly>
-      <button id="copy">{{ icon('copy') }} Copy</button>
+      <button id="copy">{{ icon('copy') }} <span data-t>Copy</span></button>
     </div>
-    <p id="copy-status" role="status">Share only with this visitor. Valid for 24 hours.</p>
+    <p id="copy-status" role="status"></p>
     <div class="buttons">
-      <button id="print">{{ icon('print') }} Print ticket</button>
-      <button class="primary dismiss">Done</button>
+      <button id="print">{{ icon('print') }} <span data-t>Print ticket</span></button>
+      <button class="primary dismiss" data-t>Done</button>
     </div>
   </div>
 </dialog>

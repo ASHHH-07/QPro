@@ -45,14 +45,34 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m flask --app your_turn run
 ```
 
-Open `http://127.0.0.1:5000/staff` and `/board` in separate tabs. The development username is `staff`. Use `Get-Content .\instance\staff-password.txt` to read the generated password locally. Set `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_SECRET_KEY` before starting Flask to override the local credentials. Do not share or commit them. Only local hosts are accepted in Phase 1.
+Open `http://127.0.0.1:5000/staff` and `/board` in separate windows. The development username is `staff`. Use `Get-Content .\instance\staff-password.txt` to read the generated password locally. Set `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_SECRET_KEY` before starting Flask to override the local credentials. Do not share or commit them. Only loopback hosts are accepted by default.
 
 ## Phase 1 behavior
 
 - The database is `instance/queue.sqlite3`. Timestamps use Unix seconds. Ticket numbers increase across restarts. SQLite serializes writes with `BEGIN IMMEDIATE`. A partial unique index prevents two open calls at the same counter.
 - The sign-in form and staff actions require a session CSRF token. Staff JavaScript submits it as `X-CSRF-Token`. An empty queue, busy counter or stale close returns HTTP 409. Refresh the desk before retrying an uncertain action.
 - The private URL fragment is displayed once. The browser sends it as a bearer token to `GET /api/ticket`. SQLite stores only a SHA-256 digest. The link stays usable for 24 hours from issue, including after closure. Expiry leaves the staff queue unchanged. If a link is lost, the visitor can still follow their public number on the board.
-- The room board shows current calls. The personal page and board change on manual refresh. Automatic updates, speech, QR codes, translation, push and deployment remain in the [later phases](BUILD_PLAN.md).
+
+## Phase 2 behavior
+
+- Visible pages fetch a snapshot every three seconds. Hidden pages suspend polling. Returning to the page, reconnecting, or pressing **Refresh** starts a fresh read immediately. A failed read leaves the last snapshot visible with a warning. Staff writes stay disabled until a successful read. The browser never retries a write automatically.
+- Choose English or Hindi on the desk, display or private ticket. Each remembers its own language locally. The browser stores no ticket tokens in language preferences.
+- Use Tab and Shift+Tab to move between controls, arrow keys to choose a language, Enter or Space to press a button and Escape to close a receipt. The personal status region announces the ticket number and call together. Unchanged polls leave that region untouched.
+- Select **Enable sound** after opening the board. Only new active calls observed while sound is on are announced. Existing calls are shown silently on initial load. Calls arriving together play in call ID order. Muting stops playback and leaves the numbers visible. Keep the board visible during the demo.
+- Web Audio plays bundled English and Hindi prompts from `your_turn/static/audio/`. Ticket numbers are spoken digit by digit. The two counter directions match the seeded counters. To regenerate the audio after editing the prompts, install `espeakng-loader==0.2.4` and run `python tools/build_prompts.py` in the same environment. The running app needs no speech generator.
+
+## QR demo
+
+Segno renders the private URL directly into the staff issue response as a PNG. The QR and link contain the same credential and are excluded from the printed ticket. A scan of a loopback URL points back at the scanning device.
+
+For a second device on an isolated, trusted demo network, use fictional data and a temporary development password. Replace the example address with the demo computer's private IPv4 address. Run this in place of the normal local server command.
+
+```powershell
+$env:YOUR_TURN_DEMO_HOST = "192.168.1.20"
+.\.venv\Scripts\python.exe -m flask --app your_turn run --host $env:YOUR_TURN_DEMO_HOST
+```
+
+Open the desk using that address, for example `http://192.168.1.20:5000/staff`, before issuing a ticket. Scan from the same network. The development server uses plain HTTP. Keep it off public networks. Stop with Ctrl+C and clear the setting with `Remove-Item Env:YOUR_TURN_DEMO_HOST` before returning to loopback. HTTPS hosting and phone notifications are outside Phase 2.
 
 ## Verify locally
 
@@ -62,11 +82,20 @@ Run the API, persistence and concurrency tests with the runtime requirements ins
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 
-The optional browser check uses an installed Google Chrome and Playwright. It checks the three pages, including a narrow visitor viewport, simulated clipboard success and denial, and print styles. Both suites use temporary databases.
+The browser check uses an installed Google Chrome and Playwright. It exercises the live workflow in separate pages and visitor contexts, decodes the rendered QR, checks keyboard focus and the accessibility tree, and verifies Web Audio playback and recovery from interruptions. The clipboard and visibility events are simulated. Both suites use temporary databases.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install playwright
+.\.venv\Scripts\python.exe -m pip install -r tests/requirements.txt
 .\.venv\Scripts\python.exe -m tests.browser_smoke
 ```
+
+For the additional accessibility regression check, use Node.js 20 or newer with the browser test environment. The test loads local copies of axe and Guidepup Virtual Screen Reader in Chrome and checks the English and Hindi announcements. No test scripts are served by the running app.
+
+```powershell
+npm.cmd install --prefix .venv/a11y --ignore-scripts --no-audit --no-fund @guidepup/virtual-screen-reader@0.33.0 axe-core@4.14.1
+.\.venv\Scripts\python.exe -m tests.accessibility
+```
+
+For a manual assistive technology check, open a waiting ticket with a screen reader running. Focus **Refresh status** and call the ticket from a second window. Listen for the ticket and counter together, then leave it open through two polls to confirm silence. Close it and listen for the final status. Repeat in Hindi with a compatible screen reader voice.
 
 For the later phone demo, use HTTPS, a production WSGI server and persistent storage. [Flask deployment guide](https://flask.palletsprojects.com/en/stable/deploying/)

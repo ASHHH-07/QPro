@@ -2,6 +2,7 @@
 
 import os
 import secrets
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 
 from flask import Flask
@@ -32,9 +33,19 @@ def create_app(test_config=None):
         SESSION_COOKIE_NAME="your_turn_session",
         MAX_CONTENT_LENGTH=8192,
         TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"],
+        DEMO_HOST=os.environ.get("YOUR_TURN_DEMO_HOST"),
     )
     if test_config:
         app.config.update(test_config)
+
+    # A QR code scanned on another device needs the demo computer's address.
+    # Keep loopback as the default and never accept arbitrary Host headers.
+    if app.config["DEMO_HOST"]:
+        address = IPv4Address(app.config["DEMO_HOST"])
+        networks = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        if not any(address in IPv4Network(network) for network in networks):
+            raise ValueError("YOUR_TURN_DEMO_HOST must be a private LAN IPv4 address")
+        app.config["TRUSTED_HOSTS"].append(str(address))
 
     instance.mkdir(mode=0o700, exist_ok=True)
     if not app.config["SECRET_KEY"]:

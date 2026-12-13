@@ -2,6 +2,7 @@ import re
 import secrets
 import sqlite3
 
+import segno
 from flask import (
     Blueprint,
     abort,
@@ -43,7 +44,8 @@ def response_headers(response):
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+        "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'; object-src 'none'"
     )
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -149,9 +151,12 @@ def staff_queue():
 @bp.post("/api/staff/tickets")
 def issue():
     number, token = db.issue()
+    link = url_for(".ticket", _external=True, _anchor=token)
+    # Keep the bearer link inside the no-store response. No QR service or URL logs.
     return {
         "number": number,
-        "link": url_for(".ticket", _external=True, _anchor=token),
+        "link": link,
+        "qr": segno.make_qr(link, error="m").png_data_uri(scale=6),
     }, 201
 
 

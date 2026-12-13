@@ -1,6 +1,27 @@
 # Your Turn progress
 
-**Phase 1 complete** — 13 December 2026. The [local demo](README.md#run-phase-1-locally) supports one reception queue, two counters and manual refresh. Phase 2 is next and has not started.
+**Phase 2 complete** — 13 December 2026. The [local demo](README.md#run-phase-2-locally) supports live English and Hindi queue updates. Phase 3 is next and has not started.
+
+## Phase 2 checklist
+
+- [x] Poll the desk, board and private ticket while visible. Recover from disconnects and tab switches.
+- [x] Support keyboard use, visible focus, readable calls and screen reader announcements.
+- [x] Add opt-in room audio with one announcement per new call.
+- [x] Generate a QR code for the private link without disclosing it to a third party.
+- [x] Translate all pages and call messages into English and Hindi.
+- [x] Verify the Phase 2 finish check and rerun the Phase 1 tests.
+
+## Phase 2 verification
+
+| Check | Result |
+| --- | --- |
+| Backend | Ten tests passed, covering the original lifecycle, persistence, concurrency, access controls, inline QR delivery and opt-in demo host. |
+| Live workflow | Chrome updated a second desk, the display and two private tickets automatically. A disconnected visitor caught up after reconnecting. A simulated hidden tab refreshed on return. A failed server read preserved the last snapshot and recovered automatically. |
+| Room audio | English and Hindi prompts played through Web Audio. Existing calls stayed silent on refresh and reload. Two simultaneous multi-digit test calls played in order without overlap. Muting left the calls visible. |
+| Ticket handoff | A decoder read the rendered QR codes and matched each to its private URL. Chrome print styles hid the QR and URL. Clipboard success and denial were simulated. |
+| Accessibility | Keyboard focus, language switching and the 360 px visitor layout passed. The virtual screen reader initially repeated each change three times. A single live-region update fixed the issue. The test now checks for one announcement per change. |
+
+See the [test commands](TECHNICAL_GUIDE.md#verify-locally). Tests used temporary databases and headless Chrome on Windows. Physical phone scanning, printer output, room speakers and a native screen reader remain unverified.
 
 ## Phase 1 checklist
 
@@ -12,7 +33,7 @@
 - [x] Verify the [finish check](BUILD_PLAN.md#phase-1--build-the-ticket-lifecycle), simultaneous requests, persistence and access controls.
 - [x] Document local setup and verify the browser workflow.
 
-## Verification record
+## Phase 1 verification record
 
 | Check | Result |
 | --- | --- |
@@ -26,7 +47,6 @@ All eight [automated tests](tests/test_queue.py) and the [Chrome workflow](tests
 
 ## Later phases
 
-- [ ] Phase 2 — automatic updates, reconnect handling, accessibility and audio checks, QR codes and translation.
 - [ ] Phase 3 — optional ticket-specific Web Push, expiry and phone tests.
 - [ ] Phase 4 — HTTPS deployment, persistent hosting and demo rehearsal.
 

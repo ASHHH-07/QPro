@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import secrets
 import sqlite3
@@ -26,6 +27,7 @@ class QueueTests(unittest.TestCase):
             "SECRET_KEY": secrets.token_hex(),
             "STAFF_PASSWORD": secrets.token_urlsafe(),
             "DATABASE": Path(directory.name) / "test.sqlite3",
+            "DEMO_HOST": None,
         }
         self.start()
 
@@ -35,13 +37,14 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.client, self.headers = self.sign_in()
 
-    def sign_in(self):
+    def sign_in(self, origin="http://localhost"):
         client = self.app.test_client()
-        client.get("/login")
-        with client.session_transaction() as session:
+        client.get("/login", base_url=origin)
+        with client.session_transaction(base_url=origin) as session:
             csrf = session["csrf"]
         response = client.post(
             "/login",
+            base_url=origin,
             data={
                 "username": "staff",
                 "password": self.settings["STAFF_PASSWORD"],
@@ -49,7 +52,7 @@ class QueueTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 303)
-        with client.session_transaction() as session:
+        with client.session_transaction(base_url=origin) as session:
             return client, {"X-CSRF-Token": session["csrf"]}
 
     def post(self, path):
@@ -95,6 +98,30 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.ticket(second)["status"], "waiting")
         self.assertEqual(self.ticket(self.issue())["number"], 3)
         self.assertEqual(self.post(CALL.format(2)).json["number"], 2)
+
+    def test_qr_is_inline_and_only_issued_once(self):
+        response = self.post(ISSUE)
+        prefix, encoded = response.json["qr"].split(",", 1)
+        self.assertEqual(prefix, "data:image/png;base64")
+        self.assertTrue(base64.b64decode(encoded, validate=True).startswith(b"\x89PNG"))
+        self.assertTrue(response.cache_control.no_store)
+        for path in ("/staff", QUEUE, "/api/board"):
+            self.assertNotIn(encoded, self.client.get(path).get_data(as_text=True))
+
+    def test_demo_host_requires_opt_in(self):
+        origin = "http://192.168.1.20:5000"
+        self.assertEqual(self.client.get("/board", base_url=origin).status_code, 400)
+        self.settings["DEMO_HOST"] = "192.168.1.20"
+        self.start()
+        self.assertEqual(self.client.get("/board", base_url=origin).status_code, 200)
+        staff, headers = self.sign_in(origin)
+        ticket = staff.post(ISSUE, headers=headers, base_url=origin).json
+        self.assertTrue(ticket["link"].startswith(origin + "/ticket#"))
+        self.assertEqual(
+            self.client.get("/board", base_url="http://192.168.1.21").status_code, 400
+        )
+        with self.assertRaises(ValueError):
+            create_app({**self.settings, "DEMO_HOST": "0.0.0.0"})
 
     def race(self, paths):
         staff = [self.sign_in() for _ in paths]

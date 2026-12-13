@@ -1,27 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Room display{% endblock %}
-{% block actions %}<button data-refresh>{{ icon('refresh') }} Refresh</button>{% endblock %}
+{% block actions %}
+  <button id="sound">{{ icon('sound') }} <span>Enable sound</span></button>
+  <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
+{% endblock %}
+
+{% macro call_row(call) %}
+<div class="panel" data-id="{{ call.call_id }}">
+  <strong><span data-t>Ticket</span> <b>{{ call.number }}</b></strong>
+  {{ icon('arrow') }}
+  <span><span data-t>Counter</span> <b>{{ call.counter }}</b></span>
+</div>
+{% endmacro %}
+
 {% block content %}
-<main class="wrap board">
-  <p class="eyebrow">Clinic reception</p>
-  <h1>Now calling</h1>
-  {% if calls %}
-  <div class="calls">
-    {% for call in calls %}
-    <div class="panel">
-      <strong>Ticket {{ call.number }}</strong>
-      {{ icon('arrow') }}
-      <span>Counter {{ call.counter }}</span>
+<main class="wrap board" data-board="{{ url_for('.board_data') }}">
+  <p class="eyebrow" data-t>Clinic reception</p>
+  <h1 data-t>Now calling</h1>
+  <div id="board-update" aria-live="polite" aria-atomic="true">
+    <div class="calls">
+      {% for call in calls %}{{ call_row(call) }}{% endfor %}
     </div>
-    {% endfor %}
+    <div class="panel empty" {% if calls %}hidden{% endif %}>
+      <img src="{{ url_for('static', filename='tickets.svg') }}" width="148" alt="">
+      <strong data-t>No active calls</strong>
+      <p data-t>Please take a seat and keep your ticket with you.</p>
+    </div>
   </div>
-  {% else %}
-  <div class="panel empty">
-    <img src="{{ url_for('static', filename='tickets.svg') }}" width="148" alt="">
-    <strong>No active calls</strong>
-    <p>Please take a seat and keep your ticket with you.</p>
-  </div>
-  {% endif %}
-  <p>Refresh to see the latest calls.</p>
+  <template id="call-row">{{ call_row({}) }}</template>
+  <p id="sound-status" role="status"></p>
 </main>
 {% endblock %}

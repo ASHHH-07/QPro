@@ -7,25 +7,39 @@
   <title>{% block title %}{% endblock %} · Your Turn</title>
   <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script defer src="{{ url_for('static', filename='main.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='main.js') }}"></script>
 </head>
 <body>
   <header class="top">
     <div class="wrap row">
-      <div class="brand">
+      <div class="brand" lang="en">
         <img width="38" height="38" src="{{ url_for('static', filename='mark.svg') }}" alt="">
         Your Turn
+        {% if request.endpoint != 'main.login' %}
+        <span class="badge" id="live" hidden></span>
+        {% endif %}
       </div>
       <nav aria-label="Page actions">
+        <label class="language">
+          {{ icon('globe') }}
+          <span class="sr-only" data-t>Language</span>
+          <select id="language">
+            <option value="en" lang="en">English</option>
+            <option value="hi" lang="hi">हिन्दी</option>
+          </select>
+        </label>
         {% block actions %}
           <a href="{{ url_for('main.board') }}" target="_blank" rel="noopener">
-            {{ icon('screen') }} Room display {{ icon('external') }}
+            {{ icon('screen') }} <span data-t>Room display</span> {{ icon('external') }}
           </a>
         {% endblock %}
       </nav>
     </div>
   </header>
-  <noscript>Enable JavaScript to manage the queue or view your personal ticket.</noscript>
+  <noscript>Enable JavaScript for live updates. <span lang="hi">लाइव अपडेट के लिए JavaScript चालू करें।</span></noscript>
+  {% if request.endpoint != 'main.login' %}
+  <div id="connection" role="status" aria-atomic="true"></div>
+  {% endif %}
   {% block content %}{% endblock %}
 </body>
 </html>

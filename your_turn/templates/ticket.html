@@ -4,13 +4,18 @@
 {% block content %}
 <main class="personal panel" data-ticket="{{ url_for('.ticket_data') }}">
   <div class="stub">
-    <p class="eyebrow">Clinic reception</p>
+    <p class="eyebrow" data-t>Clinic reception</p>
     <h1 id="ticket-number">Your ticket</h1>
   </div>
   <div class="details">
-    <h2 id="status">Checking ticket…</h2>
-    <p id="message" role="status"></p>
-    <button data-refresh>{{ icon('refresh') }} Refresh status</button>
+    <div role="status" aria-live="polite" aria-atomic="true" id="ticket-update">
+      <div>
+        <span class="sr-only" id="spoken-number"></span>
+        <h2 id="status">Checking ticket…</h2>
+        <p id="message"></p>
+      </div>
+    </div>
+    <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh status</span></button>
   </div>
 </main>
 {% endblock %}
