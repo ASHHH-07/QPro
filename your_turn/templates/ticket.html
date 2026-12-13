@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Your ticket{% endblock %}
+{% block head %}
+  <link rel="manifest" href="/static/ticket.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <meta name="theme-color" content="#006e60">
+{% endblock %}
 {% block actions %}{% endblock %}
 {% block content %}
 <main class="personal panel" data-ticket="{{ url_for('.ticket_data') }}">
   <div class="stub">
     <p class="eyebrow" data-t>Clinic reception</p>
     <h1 id="ticket-number">Your ticket</h1>
+    <div id="ticket-category"></div>
   </div>
   <div class="details">
     <div role="status" aria-live="polite" aria-atomic="true" id="ticket-update">
@@ -16,6 +22,17 @@
       </div>
     </div>
     <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh status</span></button>
+    <div id="alerts" hidden>
+      <button class="primary" id="notify" hidden>
+        {{ icon('bell') }} <span></span>
+      </button>
+      <p id="alert-message" role="status"></p>
+    </div>
+    <form id="open-ticket" hidden>
+      <label for="private-link" data-t>Paste your private ticket link</label>
+      <input id="private-link" type="url" autocomplete="off" required>
+      <button class="primary" data-t>Open ticket</button>
+    </form>
   </div>
 </main>
 {% endblock %}

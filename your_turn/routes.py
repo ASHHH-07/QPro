@@ -15,7 +15,7 @@ from flask import (
 )
 from werkzeug.exceptions import HTTPException
 
-from . import db
+from . import db, push
 
 bp = Blueprint("main", __name__)
 
@@ -41,6 +41,8 @@ def protect_staff():
 
 @bp.after_app_request
 def response_headers(response):
+    if current_app.config.get("PUBLIC_ORIGIN") and request.is_secure:
+        response.headers["Strict-Transport-Security"] = "max-age=86400"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Security-Policy"] = (
@@ -124,23 +126,44 @@ def ticket():
     return render_template("ticket.html")
 
 
+@bp.get("/ticket-worker.js")
+def ticket_worker():
+    return current_app.send_static_file("ticket-worker.js")
+
+
 @bp.get("/api/board")
 def board_data():
     return db.board()
 
 
-@bp.get("/api/ticket")
-def ticket_data():
+def ticket_token():
     match = re.fullmatch(
         r"Bearer ([A-Za-z0-9_-]{43})", request.headers.get("Authorization", "")
     )
-    row = db.find_ticket(match[1]) if match else None
+    if not match:
+        abort(401, "Invalid ticket link.")
+    return match[1]
+
+
+@bp.get("/api/ticket")
+def ticket_data():
+    row = db.find_ticket(ticket_token())
     if row is None:
-        abort(
-            401,
-            "This ticket link is invalid or expired. Please ask reception for help.",
-        )
-    return dict(row)
+        abort(401, "This ticket link is invalid or expired. Please ask reception for help.")
+    return row
+
+
+@bp.route("/api/ticket/push", methods=["GET", "PUT", "DELETE"])
+def ticket_push():
+    token = ticket_token()
+    if request.method in ("GET", "HEAD"):
+        return push.settings(token, request.headers.get("X-Subscription-ID"))
+    body = request.get_json(silent=True)
+    push.update(
+        token, body, remove=request.method == "DELETE",
+        existing_only=request.if_match.star_tag,
+    )
+    return "", 204
 
 
 @bp.get("/api/staff/queue")
@@ -150,11 +173,14 @@ def staff_queue():
 
 @bp.post("/api/staff/tickets")
 def issue():
-    number, token = db.issue()
-    link = url_for(".ticket", _external=True, _anchor=token)
+    category = staff_data().get("category")
+    number, token = db.issue(category)
+    origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
+    link = origin + url_for(".ticket", _anchor=token)
     # Keep the bearer link inside the no-store response. No QR service or URL logs.
     return {
         "number": number,
+        "category": category or "Normal",
         "link": link,
         "qr": segno.make_qr(link, error="m").png_data_uri(scale=6),
     }, 201
@@ -165,11 +191,36 @@ def validate_id(value):
         abort(404)
 
 
+def staff_data():
+    data = request.get_json(silent=True) if request.get_data() else {}
+    if not isinstance(data, dict):
+        abort(400, "Invalid request.")
+    return data
+
+
+@bp.post("/api/staff/counters")
+@bp.post("/api/staff/counters/<int:counter_id>/<any(rename,delete):action>")
+def manage_counter(counter_id=None, action=None):
+    data = staff_data()
+    if action == "rename" and not ("name" in data or "category" in data):
+        abort(400, "Invalid counter settings.")
+    try:
+        if counter_id is None:
+            return db.add_counter(data.get("name"), data.get("category", "Normal")), 201
+        validate_id(counter_id)
+        db.change_counter(counter_id, data, remove=action == "delete")
+        return "", 204
+    except LookupError:
+        abort(404, "Counter not found.")
+    except ValueError as exc:
+        abort(400, str(exc))
+
+
 @bp.post("/api/staff/counters/<int:counter_id>/call-next")
 def call_next(counter_id):
     validate_id(counter_id)
     try:
-        return db.call_next(counter_id)
+        return db.call_next(counter_id, staff_data().get("category"))
     except LookupError:
         abort(404, "Counter not found.")
 

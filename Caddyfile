@@ -1,0 +1,11 @@
+{
+	admin off
+	persist_config off
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+{$YOUR_TURN_PUBLIC_ORIGIN} {
+	bind {$YOUR_TURN_BIND:127.0.0.1}
+	reverse_proxy 127.0.0.1:{$YOUR_TURN_PORT:8080}
+}

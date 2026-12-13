@@ -12,8 +12,48 @@
 <li class="row">
   <strong>{{ icon('ticket') }} <span><span data-t>Ticket</span> <b>{{ ticket.number }}</b></span></strong>
   <span class="badge" data-t {% if not first %}hidden{% endif %}>Next</span>
+  <span class="category-tag">{{ ticket.category }}</span>
   <time data-time="{{ ticket.issued_at }}"></time>
 </li>
+{% endmacro %}
+
+{% macro counter_card(c) %}
+<article class="panel counter" data-counter="{{ c.id }}" aria-labelledby="counter-{{ c.id }}">
+  <div class="row counter-heading">
+    <h3 id="counter-{{ c.id }}">{{ icon('counter') }}
+      <span>
+        <span class="custom-name" {% if not c.name %}hidden{% endif %}>{{ c.name or '' }}</span>
+        <span class="default-name"><span data-t>Counter</span> <span class="slot">{{ c.counter }}</span></span>
+      </span>
+    </h3>
+    <div class="counter-tools">
+      <button data-manage="rename" aria-label="Edit counter" aria-describedby="counter-{{ c.id }}">{{ icon('edit') }}</button>
+      <button data-manage="delete" aria-label="Delete counter" aria-describedby="counter-{{ c.id }}">{{ icon('trash') }}</button>
+    </div>
+  </div>
+  <div class="counter-category">
+    <span class="category-tag">{{ c.category }}</span>
+    <span class="waiting-count"></span>
+  </div>
+  <div class="row counter-info" aria-live="polite" aria-atomic="true">
+    <span class="badge busy" data-t {% if not c.ticket_id %}hidden{% endif %}>Busy</span>
+    <span class="badge free" data-t {% if c.ticket_id %}hidden{% endif %}>Available</span>
+    <div class="row active" {% if not c.ticket_id %}hidden{% endif %}>
+      <strong><span data-t>Ticket</span> <b>{{ c.number or '' }}</b></strong>
+      <span><span data-t>Called</span> <time data-time="{{ c.called_at or '' }}"></time></span>
+    </div>
+    <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
+  </div>
+  <button class="finish" aria-describedby="counter-{{ c.id }}"
+          data-url="{{ url_for('.close', ticket_id=0) }}"
+          data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
+    {{ icon('done') }} <span data-t>Close ticket</span>
+  </button>
+  <button class="call" aria-describedby="counter-{{ c.id }}" data-post="{{ url_for('.call_next', counter_id=c.id) }}"
+          {% if c.ticket_id %}hidden{% endif %} aria-disabled="true">
+    <span data-t>Call next</span> {{ icon('arrow') }}
+  </button>
+</article>
 {% endmacro %}
 
 {% block content %}
@@ -21,10 +61,12 @@
   <div class="heading row">
     <div>
       <h1 data-t>Reception desk</h1>
-      <p data-t>Issue tickets and call visitors in order of arrival.</p>
+      <p data-t>Call visitors in order of arrival within each category.</p>
     </div>
     <div class="buttons">
       <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
+      <label for="issue-category" class="sr-only" data-t>Category</label>
+      <select id="issue-category" class="category-select" required></select>
       <button class="primary" id="issue" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
@@ -42,41 +84,44 @@
         <p data-t>Issue a ticket to add a visitor to the list.</p>
       </div>
     </section>
-    <section class="counters">
-      <h2 data-t>Service counters</h2>
-      {% for c in counters %}
-      <article class="panel counter" data-counter="{{ c.counter }}" aria-labelledby="counter-{{ c.counter }}">
-        <div aria-live="polite" aria-atomic="true">
-          <div class="row">
-            <h3 id="counter-{{ c.counter }}">{{ icon('counter') }} <span><span data-t>Counter</span> {{ c.counter }}</span></h3>
-            <span class="badge busy" data-t {% if not c.ticket_id %}hidden{% endif %}>Busy</span>
-            <span class="badge free" data-t {% if c.ticket_id %}hidden{% endif %}>Available</span>
-          </div>
-          <div class="row active" {% if not c.ticket_id %}hidden{% endif %}>
-            <strong><span data-t>Ticket</span> <b>{{ c.number or '' }}</b></strong>
-            <span><span data-t>Called</span> <time data-time="{{ c.called_at or '' }}"></time></span>
-          </div>
-          <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
-        </div>
-        <button class="finish" aria-describedby="counter-{{ c.counter }}"
-                data-url="{{ url_for('.close', ticket_id=0) }}"
-                data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
-          {{ icon('done') }} <span data-t>Close ticket</span>
-        </button>
-        <button class="call" aria-describedby="counter-{{ c.counter }}" data-post="{{ url_for('.call_next', counter_id=c.counter) }}"
-                {% if c.ticket_id %}hidden{% endif %} aria-disabled="{{ 'false' if waiting else 'true' }}">
-          <span data-t>Call next</span> {{ icon('arrow') }}
-        </button>
-      </article>
-      {% endfor %}
+    <section class="counters" data-url="{{ url_for('.manage_counter') }}">
+      <div class="row">
+        <h2 data-t>Service counters</h2>
+        <button id="add-counter" data-manage="add">{{ icon('plus') }} <span data-t>Add counter</span></button>
+      </div>
+      <template id="counter-card">{{ counter_card({'id': 0, 'counter': 0}) }}</template>
+      {% for c in counters %}{{ counter_card(c) }}{% endfor %}
     </section>
   </div>
 </main>
+<dialog id="counter-editor" aria-labelledby="editor-title">
+  <form>
+    <h2 id="editor-title"></h2>
+    <p id="editor-description"></p>
+    <div id="name-field">
+      <label for="counter-name" data-t>Counter name</label>
+      <input id="counter-name" maxlength="32" autocomplete="off" aria-describedby="name-help">
+      <p id="name-help" data-t>Leave blank to use the numbered name. Visitors will see this name.</p>
+      <label for="counter-category" data-t>Category</label>
+      <select class="category-select" id="counter-category"></select>
+      <div id="custom-category" hidden>
+        <label for="category-name" data-t>Category name</label>
+        <input id="category-name" maxlength="32" autocomplete="off">
+      </div>
+    </div>
+    <p id="editor-error" class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="button" id="cancel-counter" data-t>Cancel</button>
+      <button class="primary" type="submit" id="save-counter"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
     <p class="eyebrow" data-t>Clinic reception</p>
     <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
+    <div id="receipt-category"></div>
     <p data-t>Watch the room display for your number.</p>
   </div>
   <div class="handoff">

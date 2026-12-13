@@ -87,7 +87,7 @@ a:hover, button.text:hover { color: var(--green); text-decoration: underline; }
 .icon { flex: none; }
 .external { width: 16px; margin-left: -6px; }
 .primary, .call:enabled:hover { background: var(--green); border-color: var(--green); color: white; }
-.primary:hover { background: #00594d; }
+.primary:enabled:not([aria-disabled="true"]):hover { background: #00594d; }
 :focus-visible { outline: 3px solid #2872ce; outline-offset: 3px; }
 .panel, dialog {
   background: white;
@@ -120,6 +120,36 @@ input {
 .error { background: #fff1ec; color: #972d16; border-radius: 10px; padding: 14px; margin: 16px 0; }
 .desk { padding-bottom: 44px; }
 .heading { margin: 48px 0 34px; gap: 20px; }
+.heading > div:first-child { flex: 1 1 250px; }
+.heading .buttons { flex-wrap: wrap; justify-content: flex-end; }
+.category-select {
+  height: 47px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid #bccfca;
+  border-radius: 10px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#issue-category { width: clamp(155px, 16vw, 220px); }
+.category-tag {
+  display: inline-block;
+  background: #eef1fb;
+  color: #3b507d;
+  font-size: .85rem;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
+}
+.counter-category { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.waiting-count { color: var(--muted); font-size: .9rem; }
+.waiting li, .waiting li strong { flex-wrap: wrap; }
+.waiting li strong { flex: 1; min-width: min(100%, 150px); }
+#receipt-category, #ticket-category { margin: 6px auto; font-weight: 600; overflow-wrap: anywhere; }
 .columns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: start; }
 .waiting h2 {
   display: flex;
@@ -157,7 +187,26 @@ li + li { border-top: 1px solid var(--line); }
 li strong { font-size: 1.1rem; gap: 14px; }
 .ticket { color: var(--green); transform: rotate(-15deg); }
 li time, .active > span { font-size: .9rem; color: var(--muted); margin-left: auto; }
-.counters { display: grid; gap: 16px; }
+.counters { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+#add-counter { padding: 8px 12px; color: var(--green); }
+.counter-heading h3 { min-width: 0; overflow-wrap: anywhere; }
+.custom-name:not([hidden]) + .default-name {
+  display: block;
+  color: var(--muted);
+  font-size: .88rem;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.counter-tools { display: flex; flex: none; gap: 4px; }
+.counter .counter-heading > h3 > span { min-width: 0; }
+.counter-tools button { padding: 9px; border: none; color: var(--muted); box-shadow: none; }
+.counter-tools button:hover { background: var(--mint); color: var(--green); }
+.counter-tools [data-manage="delete"]:hover { background: #fff1ec; color: #972d16; }
+.counter-info { margin: 16px 0 20px; flex-wrap: wrap; justify-content: flex-start; }
+#counter-editor { padding: 26px; text-align: left; overflow-y: auto; overflow-wrap: anywhere; }
+#counter-editor .buttons { margin-top: 24px; justify-content: flex-end; }
+#counter-editor .danger { background: #a03223; border-color: #a03223; color: white; }
+#name-help { font-size: .9rem; }
 .panel.counter { padding: 22px 24px; }
 .icon.counter { color: var(--green); width: 24px; height: 24px; }
 .busy { background: #fff2d6; color: #86510d; }
@@ -168,9 +217,10 @@ li time, .active > span { font-size: .9rem; color: var(--muted); margin-left: au
   height: 7px;
   background: currentColor;
 }
-.counter p, .active { margin: 20px 0; line-height: 32px; }
+.counter p, .active { margin: 0; line-height: 32px; }
+.active { flex: auto; flex-wrap: wrap; }
 .active strong { font-size: 1.35rem; }
-.counter button { width: 100%; }
+.counter > button { width: 100%; }
 .call { background: var(--mint); color: var(--green); border-color: #b4d7ca; }
 button:disabled, button[aria-disabled="true"], .call[aria-disabled="true"]:hover {
   background: #eff3f3;
@@ -197,6 +247,13 @@ dialog .stub { padding-block: 24px 20px; }
 [data-state="called"] .stub { background: var(--green); color: white; }
 [data-state="called"] .eyebrow { color: white; }
 .details button { margin: 25px auto 0; width: 100%; }
+#alerts { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+#alerts button { margin-top: 0; }
+#alert-message { font-size: .92rem; }
+@media (max-height: 800px) {
+  .personal { margin-block: 4vh; }
+  .personal .stub { padding-block: 26px; }
+}
 .board { margin: 6vh auto; text-align: center; }
 .board h1 { font-size: clamp(2.3rem, 5vw, 4rem); margin-bottom: .6em; }
 .board > p:last-child { margin-top: 24px; }
@@ -212,14 +269,36 @@ dialog .stub { padding-block: 24px 20px; }
 }
 .calls .panel > span, .calls svg { color: var(--green); }
 .calls svg { width: 1em; height: 1em; }
-:lang(hi) { letter-spacing: normal; line-height: 1.55; }
+html:not([lang="en"]) :is(h1, h2, h3, .eyebrow, .calls > div, button, label, p, .badge, .category-tag) {
+  letter-spacing: normal;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+html:not([lang="en"]) .heading { flex-wrap: wrap; }
+html:not([lang="en"]) .heading .buttons { max-width: 100%; }
+.counters > .row, #counter-editor .buttons, .handoff .buttons:last-child { flex-wrap: wrap; }
+.counters > .row h2 { min-width: 0; }
+dialog { max-height: 92dvh; overflow-y: auto; }
 .board .calls b { font-variant-numeric: tabular-nums; }
+.calls .destination, #status { overflow-wrap: anywhere; min-width: 0; }
+.calls .destination { padding: 0 10px; max-width: 100%; }
+.destination .custom-name:not([hidden]) + .default-name { font-size: .6em; }
+.calls:has(> :nth-child(3)) > div { font-size: clamp(1.6rem, 4vw, 3.5rem); padding-block: 2vh; }
+.calls:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.calls:has(> :nth-child(5)) > div { font-size: clamp(1.2rem, 2.5vw, 2rem); }
+@media (max-width: 800px) {
+  .calls:has(> :nth-child(5)) { grid-template-columns: 1fr; }
+}
 @media (max-width: 900px) {
   .top .row { flex-wrap: wrap; padding-block: 14px; }
   nav:has(form), nav:has(#sound) { width: 100%; justify-content: space-between; gap: 10px; }
 }
 @media (max-width: 800px) {
   .columns { grid-template-columns: 1fr; }
+  .heading > div:first-child { flex: initial; }
+  #issue-category { width: 100%; order: -1; }
+  .heading .buttons { flex-wrap: wrap; }
+  .heading .buttons button { width: auto; }
   .heading { align-items: start; flex-direction: column; margin: 30px 0 24px; }
   .heading .buttons, .heading button { flex: auto; width: 100%; }
   .empty { min-height: 240px; }

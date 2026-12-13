@@ -1,7 +1,7 @@
 import { t } from "./language.js";
 
-// Each local recording contains a lead-in, the ten digits, then directions
-// to counters 1 and 2. The index holds the clip boundaries in seconds.
+// Each recording includes ticket and digit clips, two full directions,
+// then the parts needed to announce any other counter number.
 async function loadPrompts(context, language) {
   const base = new URL(`./audio/${language}`, import.meta.url);
   const [recording, index] = await Promise.all([fetch(base + ".wav"), fetch(base + ".json")]);
@@ -70,10 +70,12 @@ export function setupSound() {
     try {
       const [{ buffer, offsets }] = await prompts;
       if (source !== context) return;
-      const digits = Array.from(String(call.number), digit => Number(digit) + 1);
+      const digits = number => Array.from(String(number), digit => Number(digit) + 1);
+      const direction = call.counter <= 2 ? [10 + call.counter] : [13, ...digits(call.counter)];
+      if (call.counter > 2 && offsets.length > 15) direction.push(14);
       // Queue simultaneous arrivals without overlapping announcements.
       nextAt = Math.max(nextAt, source.currentTime + 0.05);
-      for (const index of [0, ...digits, 10 + call.counter]) {
+      for (const index of [0, ...digits(call.number), ...direction]) {
         const clip = source.createBufferSource();
         clip.buffer = buffer;
         clip.connect(source.destination);

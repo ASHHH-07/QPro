@@ -1,6 +1,68 @@
 # Your Turn progress
 
-**Phase 2 complete** — 13 December 2026. The [local demo](README.md#run-phase-2-locally) supports live English and Hindi queue updates. Phase 3 is next and has not started.
+**Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).
+
+## Category queues and eight languages
+
+Existing counters and tickets start in Normal. Staff can assign Homeo or a custom category, share a category across counters and select a served category before issuing each ticket. Calls use arrival order within each category. The board tracks newly active calls even when ticket numbers arrive out of sequence.
+
+The interface, notifications and recorded call prompts now cover English, Hindi, Malayalam, Tamil, Kannada, Telugu, Marathi and Bengali. Browser preferences determine the initial language. A manual choice is saved locally and **Automatic** restores detection.
+
+Chrome checks covered mixed-category routing, manual and automatic language selection, the phone-width layout and playback of the six new voice packs. The push tests verified the translated payloads. Pronunciation and translations still need review by fluent speakers. The earlier Android tests did not cover all eight languages.
+
+## Counter management
+
+Staff can add, rename and delete counters. A blank name uses the lowest free number when adding a counter and restores the existing numbered label when editing. Names appear alongside numbers on the desk, board, personal page and Web Push notification. Audio announces the number.
+
+- All 25 backend tests passed, including migration, simultaneous changes, access controls, stale actions, custom push destinations and preservation of past calls.
+- Chrome verified changes across two desks, a custom name on the board and visitor page, Hindi audio for Counter 3, restoring a default name, deletion confirmation and the 360 px layout.
+- The accessibility check covered the add and delete dialogs. The HTTPS rehearsal and notification simulation also passed.
+
+## Phase 4 checklist
+
+- [x] Launch a temporary public HTTPS instance through Cloudflare with a separate SQLite database on the demo PC.
+- [x] Keep credentials, VAPID keys and the database outside source control. Run the sender with the hosted server.
+- [x] Verify sign-in, protected staff writes, private links and a public board containing only ticket numbers and counters.
+- [x] Exercise empty and busy counters, connection recovery, audio, print layout and denied notifications in Chrome.
+- [x] Supply the [second-operator walkthrough](DEMO.md) and [deployment instructions](TECHNICAL_GUIDE.md#phase-4-deployment).
+- [x] Confirm that the Android notification arrived during the public demo test.
+- [x] Retest the Android alert after the initial sound and pop-up issue. The owner confirmed it worked as expected.
+- [ ] Record the physical phone model, Android version and browser version.
+- [ ] Have another person run the paper and phone sequence unaided and explain all three ways to follow a ticket.
+
+## Phase 4 verification
+
+| Check | Result |
+| --- | --- |
+| Physical Android | Passed on retest over public HTTPS. The first alert appeared only in the notification shade. The owner confirmed the alert worked as expected on the next test. The cause of the initial behavior is unknown. |
+| Public HTTPS | Chrome on Windows signed in through the temporary Cloudflare URL, issued two fictional tickets and opened the first private page. The first ticket went to Counter 2 and the second to Counter 1. Both closed, the board cleared and staff signed out. No real push was sent in this browser run. |
+| Public access | Signed-out queue reads and ticket creation returned 401. The public board returned only number and counter for each active call. The service worker loaded over HTTPS. |
+| Local HTTPS and restart | Caddy and Waitress passed the browser rehearsal. The server restarted during Ticket 3 at Counter 2. The signed-in desk, public call and private page survived, and the operator closed the call. |
+| Automated checks | All 30 backend tests passed, plus the Chrome workflow, category and counter management, HTTPS push simulation, accessibility checks and HTTPS restart rehearsal. |
+
+The temporary address lasts only while the tunnel runs. The PC hosts the queue and must stay online. The stable-domain Caddy configuration was tested on loopback. No permanent domain or cloud server was provisioned.
+
+## Phase 3 checklist
+
+- [x] Serve a temporary HTTPS test site with a standalone manifest, icons and ticket service worker.
+- [x] Add permission on tap, iPhone Home Screen instructions and ticket-specific opt-out.
+- [x] Validate subscriptions and save each device’s language for that ticket.
+- [x] Queue one alert per call and subscription in the call transaction. Deliver in a separate process.
+- [x] Remove subscriptions and pending alerts on closure, opt-out and expiry.
+- [x] Verify background delivery in Android Chrome on an emulator and rerun the earlier suites.
+- [x] Verify the notification on a physical Android phone over USB.
+
+## Phase 3 verification
+
+| Check | Result |
+| --- | --- |
+| Physical Android | The owner confirmed the USB debugging test worked. See the [Phase 4 verification](#phase-4-verification) for the subsequent public HTTPS test. |
+| Android background delivery | Android 15 emulator with Google Play and Chrome 124.0.6367.219, connected over forwarded loopback. Chrome registered a real subscription. With Settings in the foreground, FCM accepted the message with HTTP 201 and the notification panel showed “Ticket 1” and “Go to Counter 2”. |
+| HTTPS in desktop Chrome | Passed with a temporary certificate. Simulated permission, browser subscription and push events exercised the live server, registration, installed-app link entry, reload, opt-out, language updates, permission denial and notification content. |
+| Backend | All 17 tests passed. Coverage includes queue concurrency, subscription isolation, atomic rollback, deduplication, stale tabs, expiry, VAPID signing, encryption, invalid provider URLs and delivery failure. |
+| Regression | Chrome live workflow, QR handoff, audio, keyboard, axe and virtual screen reader checks passed. |
+
+See the [phone test procedure](TECHNICAL_GUIDE.md#phone-tests). iPhone Home Screen delivery and simultaneous isolation on two physical handsets remain unverified. Use the live ticket page on unverified devices.
 
 ## Phase 2 checklist
 
@@ -44,10 +106,5 @@ See the [test commands](TECHNICAL_GUIDE.md#verify-locally). Tests used temporary
 | Browser handoff | Passed at a 360 px visitor viewport. Chrome print styles hid the desk and private link. Clipboard success and denial were simulated. Physical printing was not tested. |
 
 All eight [automated tests](tests/test_queue.py) and the [Chrome workflow](tests/browser_smoke.py) passed. See [verification commands](TECHNICAL_GUIDE.md#verify-locally). The demo uses local credentials and a 24-hour private link lifetime.
-
-## Later phases
-
-- [ ] Phase 3 — optional ticket-specific Web Push, expiry and phone tests.
-- [ ] Phase 4 — HTTPS deployment, persistent hosting and demo rehearsal.
 
 Use the [build plan](BUILD_PLAN.md) for the full acceptance criteria. Update this file with completed checks, blockers and the next milestone as work advances.

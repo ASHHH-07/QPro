@@ -2,6 +2,8 @@
 
 Work through the phases in order. Keep a runnable demo at the end of each phase. Use fictional tickets throughout development and testing.
 
+Phases 1–3 are complete. On 13 December 2026, the [Phase 4](#phase-4--deploy-and-rehearse-the-demo) public HTTPS demo passed the two-ticket browser rehearsal and the physical Android notification retest. The [verification record](PROGRESS.md) tracks the remaining device details and independent operator rehearsal.
+
 ## Phase 1 — build the ticket lifecycle
 
 1. Set up Flask, SQLite, and the three page routes described in the [technical guide](TECHNICAL_GUIDE.md). Add a development staff account and seed Counter 1 and Counter 2.
@@ -27,6 +29,8 @@ Work through the phases in order. Keep a runnable demo at the end of each phase.
 **Finish check.** On a supported Android phone, enable alerts, switch to another app, then call the ticket from a second device. Check the notification panel for the correct ticket and counter. Repeat on an iPhone from the Home Screen version if a device is available. Deny permission on a separate test ticket and confirm the board and ticket page still work. Verify that a different ticket's device receives nothing.
 
 ## Phase 4 — deploy and rehearse the demo
+
+Follow the [deployment guide](TECHNICAL_GUIDE.md#phase-4-deployment) and give the [rehearsal instructions](DEMO.md) to the second operator.
 
 1. Deploy one HTTPS instance with persistent storage. Keep staff credentials and push keys in server configuration. Check that staff actions require sign-in and the public board exposes only ticket numbers and counters.
 2. Rehearse with a staff laptop, a room display or projected tab, and a phone. Load two tickets and leave the phone on another app before calling its ticket. Also show a visitor following the same queue using a paper number and the room display.

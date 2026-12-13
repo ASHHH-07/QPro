@@ -6,10 +6,13 @@
 {% endblock %}
 
 {% macro call_row(call) %}
-<div class="panel" data-id="{{ call.call_id }}">
+<div class="panel" data-number="{{ call.number }}">
   <strong><span data-t>Ticket</span> <b>{{ call.number }}</b></strong>
   {{ icon('arrow') }}
-  <span><span data-t>Counter</span> <b>{{ call.counter }}</b></span>
+  <span class="destination">
+    <span class="custom-name" {% if not call.counter_name %}hidden{% endif %}>{{ call.counter_name or '' }}</span>
+    <span class="default-name"><span data-t>Counter</span> <b>{{ call.counter }}</b></span>
+  </span>
 </div>
 {% endmacro %}
 

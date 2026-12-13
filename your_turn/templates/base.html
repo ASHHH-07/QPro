@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Your Turn</title>
   <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
+  {% block head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script type="module" src="{{ url_for('static', filename='main.js') }}"></script>
 </head>
@@ -24,8 +25,10 @@
           {{ icon('globe') }}
           <span class="sr-only" data-t>Language</span>
           <select id="language">
-            <option value="en" lang="en">English</option>
-            <option value="hi" lang="hi">हिन्दी</option>
+            {% for code, name in config.LANGUAGES.items() %}
+            <option value="{{ code }}" lang="{{ code }}">{{ name }}</option>
+            {% endfor %}
+            <option value="" data-t>Automatic</option>
           </select>
         </label>
         {% block actions %}

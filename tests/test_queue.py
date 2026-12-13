@@ -18,7 +18,7 @@ CALL = "/api/staff/counters/{}/call-next"
 CLOSE = "/api/staff/tickets/{}/close"
 
 
-class QueueTests(unittest.TestCase):
+class QueueCase(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -74,12 +74,26 @@ class QueueTests(unittest.TestCase):
         self.assertTrue(response.cache_control.no_store)
         return response.json
 
+    def race(self, paths):
+        staff = [self.sign_in() for _ in paths]
+        barrier = threading.Barrier(len(paths), timeout=5)
+
+        def request(path, credentials):
+            client, headers = credentials
+            barrier.wait()
+            return client.post(path, headers=headers)
+
+        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+            return list(pool.map(request, paths, staff))
+
+
+class QueueTests(QueueCase):
     def test_lifecycle_and_restart(self):
         first, second = self.issue(), self.issue()
         self.assertNotEqual(first, second)
         call = self.post(CALL.format(2)).json
         self.assertEqual(call["number"], 1)
-        expected = {"calls": [{"call_id": 1, "counter": 2, "number": 1}]}
+        expected = {"calls": [{"counter": 2, "number": 1}]}
         self.assertEqual(self.app.test_client().get("/api/board").json, expected)
         self.assertEqual(self.ticket(first)["status"], "called")
         self.assertEqual(self.ticket(first)["counter"], 2)
@@ -123,18 +137,6 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_app({**self.settings, "DEMO_HOST": "0.0.0.0"})
 
-    def race(self, paths):
-        staff = [self.sign_in() for _ in paths]
-        barrier = threading.Barrier(len(paths), timeout=5)
-
-        def request(path, credentials):
-            client, headers = credentials
-            barrier.wait()
-            return client.post(path, headers=headers)
-
-        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
-            return list(pool.map(request, paths, staff))
-
     def test_two_counters_assign_different_tickets(self):
         self.issue()
         self.issue()
@@ -142,7 +144,7 @@ class QueueTests(unittest.TestCase):
         self.assertEqual([result.status_code for result in calls], [200, 200])
         self.assertEqual({result.json["number"] for result in calls}, {1, 2})
         board = self.client.get("/api/board").json["calls"]
-        self.assertEqual([call["counter"] for call in board], [1, 2])
+        self.assertCountEqual([call["counter"] for call in board], [1, 2])
         self.assertEqual({call["number"] for call in board}, {1, 2})
         self.assertEqual(self.client.get(QUEUE).json["waiting"], [])
 
@@ -200,7 +202,7 @@ class QueueTests(unittest.TestCase):
         self.ticket("invalid", 401)
         self.ticket(secrets.token_urlsafe(32), 401)
         self.assertEqual(
-            set(self.ticket(token)), {"number", "status", "counter", "updated_at"}
+            set(self.ticket(token)), {"number", "status", "counter", "category", "updated_at"}
         )
         for path in ("/board", "/ticket", "/api/board", QUEUE, "/staff"):
             self.assertNotIn(token, self.client.get(path).get_data(as_text=True))

@@ -1,10 +1,15 @@
 CREATE TABLE IF NOT EXISTS counters (
-    id INTEGER PRIMARY KEY
+    id INTEGER PRIMARY KEY,
+    -- A retired counter keeps its ID for call history and releases its number.
+    slot INTEGER UNIQUE CHECK (slot > 0),
+    name TEXT,
+    category TEXT NOT NULL DEFAULT 'Normal'
 );
 
 CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY,
     number INTEGER NOT NULL UNIQUE CHECK (number > 0),
+    category TEXT NOT NULL DEFAULT 'Normal',
     token_hash BLOB NOT NULL UNIQUE,
     status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'called', 'closed')),
     issued_at INTEGER NOT NULL,
@@ -25,4 +30,21 @@ CREATE TABLE IF NOT EXISTS calls (
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_call_per_counter
     ON calls(counter_id) WHERE closed_at IS NULL;
 
-INSERT INTO counters (id) VALUES (1), (2) ON CONFLICT (id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    language TEXT NOT NULL CHECK (language IN ('en','hi','ml','ta','kn','te','mr','bn')),
+    expires_at INTEGER NOT NULL,
+    UNIQUE (ticket_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS push_expiry ON push_subscriptions (expires_at);
+
+CREATE TABLE IF NOT EXISTS pending_alerts (
+    call_id INTEGER NOT NULL REFERENCES calls(id) ON DELETE CASCADE,
+    subscription_id INTEGER NOT NULL REFERENCES push_subscriptions(id) ON DELETE CASCADE,
+    PRIMARY KEY (call_id, subscription_id)
+);

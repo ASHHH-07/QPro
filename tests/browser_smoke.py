@@ -1,5 +1,7 @@
 """Optional end-to-end check. Run from the repository root with python -m tests.browser_smoke."""
 
+import base64
+import hashlib
 import io
 import json
 import secrets
@@ -12,7 +14,8 @@ from pathlib import Path
 import zxingcpp
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
-from werkzeug.serving import make_server
+from werkzeug.serving import generate_adhoc_ssl_pair, make_server
+from cryptography.hazmat.primitives import serialization
 
 from your_turn import create_app
 
@@ -75,8 +78,8 @@ def check_simultaneous_audio(board):
     # counter order and includes a zero inside a multi-digit ticket number.
     board.evaluate("window.played = []")
     calls = [
-        {"call_id": 4, "number": 105, "counter": 1},
-        {"call_id": 3, "number": 24, "counter": 2},
+        {"number": 24, "counter": 2},
+        {"number": 105, "counter": 1},
     ]
     board.get_by_role("button", name="Enable sound").click()
     board.route("**/api/board", lambda route: route.fulfill(json={"calls": calls}))
@@ -155,6 +158,8 @@ def exercise(browser, origin, password):
     expect(call_next).to_be_enabled()
     call_next.press("Enter")
     expect(second).to_contain_text("Ticket 1")
+    expect(second.get_by_role("button", name="Call next")).to_have_count(0)
+    expect(second.locator(".busy")).to_be_visible()
     expect(second.get_by_role("button", name="Close ticket")).to_be_focused()
     expect(board.locator(".calls")).to_contain_text("Ticket 1")
     expect(board.locator(".calls")).to_contain_text("Counter 2")
@@ -204,6 +209,8 @@ def exercise(browser, origin, password):
     expect(first_ticket.locator("#status")).to_have_text("Closed", timeout=2500)
     expect(second_ticket.locator("#status")).to_have_text("Closed")
     expect(other.locator(".counter .free:visible")).to_have_count(2)
+    for action in desk.locator(".call").all():
+        expect(action).to_be_disabled()
     # A failed poll can occur even while the device is online. The visible
     # snapshot should survive and unchanged recovery must not announce again.
     first_ticket.evaluate("""() => {
@@ -225,7 +232,24 @@ def exercise(browser, origin, password):
     assert not errors, errors
 
 
-def run_browser_check(check):
+def temporary_https(directory):
+    # Trust only this run's temporary key in the isolated test browser.
+    cert, key = generate_adhoc_ssl_pair()
+    pem = serialization.Encoding.PEM
+    certificate = Path(directory) / "server.crt"
+    private = Path(directory) / "server.key"
+    certificate.write_bytes(cert.public_bytes(pem))
+    private.write_bytes(key.private_bytes(
+        pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ))
+    public = key.public_key().public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    pin = base64.b64encode(hashlib.sha256(public).digest()).decode()
+    return (str(certificate), str(private)), ["--ignore-certificate-errors-spki-list=" + pin]
+
+
+def run_browser_check(check, *, https=False):
     with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
         password = secrets.token_urlsafe()
         app = create_app(
@@ -237,12 +261,14 @@ def run_browser_check(check):
         )
         result = app.test_cli_runner().invoke(args=["init-db"])
         assert result.exit_code == 0, result.output
-        server = make_server("127.0.0.1", 0, app, threaded=True)
+        tls, args = temporary_https(directory) if https else (None, [])
+        server = make_server("127.0.0.1", 0, app, threaded=True, ssl_context=tls)
         worker = threading.Thread(target=server.serve_forever)
         worker.start()
         try:
-            browser = playwright.chromium.launch(channel="chrome")
-            check(browser, f"http://127.0.0.1:{server.server_port}", password)
+            browser = playwright.chromium.launch(channel="chrome", args=args)
+            scheme = "https" if https else "http"
+            check(browser, f"{scheme}://127.0.0.1:{server.server_port}", password)
             browser.close()
         finally:
             server.shutdown()

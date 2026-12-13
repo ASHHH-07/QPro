@@ -1,0 +1,13 @@
+{
+  "name": "Your Turn",
+  "short_name": "Your Turn",
+  "start_url": "/ticket",
+  "scope": "/ticket",
+  "display": "standalone",
+  "background_color": "#f5f8f7",
+  "theme_color": "#006e60",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
