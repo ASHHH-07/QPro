@@ -18,10 +18,11 @@ PLATFORM = "platform"
 SESSION_HOURS = 12
 
 
-def directory():
+def directory(*, create=False):
     if "directory" not in g:
         path = Path(current_app.config["DATABASE"]).with_suffix(".directory.sqlite3")
-        g.directory = sqlite3.connect(path, timeout=5)
+        target = path if create else path.resolve().as_uri() + "?mode=rw"
+        g.directory = sqlite3.connect(target, timeout=5, uri=not create)
         g.directory.row_factory = sqlite3.Row
         g.directory.execute("PRAGMA foreign_keys = ON")
     return g.directory
@@ -47,17 +48,22 @@ def initialize(*, allow_bootstrap):
 
     cfg = current_app.config
     base = Path(cfg["DATABASE"]).parent
-    with directory() as conn, current_app.open_resource("directory.sql", mode="r") as schema:
+    with (
+        directory(create=allow_bootstrap) as conn,
+        current_app.open_resource("directory.sql", mode="r") as schema,
+    ):
         conn.executescript("BEGIN IMMEDIATE;\n" + schema.read())
         for table, additions in {
             "accounts": [
                 "mfa BLOB",
                 "pending BLOB",
+                "pending_session BLOB",
                 "last_step INTEGER DEFAULT 0",
                 "recovery BLOB",
                 "permissions TEXT DEFAULT 'issue,serve,manage,reset'",
             ],
             "sessions": ["branch TEXT", "started INTEGER", "device TEXT"],
+            "worker_status": ["heartbeat INTEGER"],
             "organizations": ["parent TEXT REFERENCES organizations(id)", "until INTEGER"],
         }.items():
             columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
@@ -92,9 +98,12 @@ def initialize(*, allow_bootstrap):
                     "INSERT INTO accounts (org,username,role,password) VALUES (?,?,?,?)",
                     (org, name, role, generate_password_hash(password)),
                 )
-        if conn.execute(
-            "SELECT 1 FROM organizations WHERE id NOT IN ('platform','local')"
-        ).fetchone():
+        if (
+            cfg.get("PUBLIC_ORIGIN")
+            or conn.execute(
+                "SELECT 1 FROM organizations WHERE id NOT IN ('platform','local')"
+            ).fetchone()
+        ):
             # Older public display URLs must never default to an organization's queue.
             disable_public_board(conn)
     for row in directory().execute(
@@ -200,6 +209,17 @@ def actor():
     )
 
 
+def rotate_session(conn):
+    """Replace the server-side key without extending the original expiry."""
+    sid = secrets.token_urlsafe(32)
+    if not conn.execute(
+        "UPDATE sessions SET digest=? WHERE digest=? AND account=? AND expires>unixepoch()",
+        (digest(sid), digest(session["sid"]), g.actor["id"]),
+    ).rowcount:
+        abort(401)
+    session.update(sid=sid, csrf=secrets.token_urlsafe())
+
+
 def logout():
     if session.get("sid"):
         with directory() as conn:
@@ -214,7 +234,7 @@ def audit(action, target, *, org=None, username=None):
     )
 
 
-def throttle(key):
+def throttle(key, *, limit=10):
     # Count attempts before the costly password check, including concurrent requests.
     with directory() as conn:
         conn.execute("DELETE FROM failures WHERE expires<=unixepoch()")
@@ -224,11 +244,13 @@ def throttle(key):
             (key,),
         )
         count = conn.execute("SELECT attempts FROM failures WHERE key=?", (key,)).fetchone()[0]
-    if count > 10:
+    if count > limit:
         abort(429, "Too many attempts. Try again in five minutes.")
 
 
 def authenticate(code, username, password):
+    network = digest(f"sign-in/{request.remote_addr}")
+    throttle(network, limit=100)
     key = digest(f"login/{code}/{username}")
     throttle(key)
     conn = directory()
@@ -280,6 +302,7 @@ def authenticate(code, username, password):
         if not result.rowcount:
             return False
         conn.execute("DELETE FROM failures WHERE key=?", (key,))
+        conn.execute("UPDATE failures SET attempts=max(attempts-1,0) WHERE key=?", (network,))
         audit(
             "Signed in",
             username,

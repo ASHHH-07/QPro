@@ -187,10 +187,10 @@ class ProviderSession(requests.Session):
 def deliver(alert):
     number, counter = alert["number"], alert["counter"]
     labels = current_app.extensions["translations"][alert["language"]]
-    destination = f'{labels.get("Counter", "Counter")} {counter}'
+    destination = f"{labels.get('Counter', 'Counter')} {counter}"
     if alert["counter_name"]:
-        destination = f'{alert["counter_name"]} ({destination})'
-    title = f'{labels.get("Ticket", "Ticket")} {number}'
+        destination = f"{alert['counter_name']} ({destination})"
+    title = f"{labels.get('Ticket', 'Ticket')} {number}"
     body = labels.get("Go to {destination}", "Go to {destination}").format(destination=destination)
     deadline = min(alert["called_at"] + ALERT_SECONDS, alert["expires_at"])
     ttl = deadline - int(time.time())
@@ -252,18 +252,32 @@ def send_round(stop):
 
 def process_alerts(stop):
     from .maintenance import maintain
-    next_check=0
+
+    next_heartbeat = next_check = 0
     while not stop.is_set():
-        if time.monotonic()>=next_check:
+        if time.monotonic() >= next_check:
             try:
                 maintain()
-                next_check=time.monotonic()+3600
+                next_check = time.monotonic() + 3600
             except Exception:
-                current_app.logger.error("Scheduled maintenance failed. Check storage, keys and queue integrity.")
-                next_check=time.monotonic()+300
+                try:
+                    with directory.directory() as conn:
+                        conn.execute("UPDATE worker_status SET maintenance=NULL WHERE id=1")
+                except sqlite3.Error:
+                    directory.close_directory()
+                current_app.logger.error(
+                    "Scheduled maintenance failed. Check storage, keys and queue integrity."
+                )
+                next_check = time.monotonic() + 300
         try:
+            if time.monotonic() >= next_heartbeat:
+                with directory.directory() as conn:
+                    conn.execute("""INSERT INTO worker_status(id,heartbeat) VALUES(1,unixepoch())
+                                    ON CONFLICT(id) DO UPDATE SET heartbeat=excluded.heartbeat""")
+                next_heartbeat = time.monotonic() + 20
             if send_round(stop):
                 continue
         except sqlite3.Error:
+            directory.close_directory()
             current_app.logger.warning("Push directory unavailable. Check init-db.")
         stop.wait(1)

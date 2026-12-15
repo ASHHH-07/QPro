@@ -17,7 +17,10 @@ from .workspace import bp
 
 
 def midnight(day, zone):
-    return int(datetime.combine(day, time.min, tzinfo=zone).timestamp())
+    try:
+        return int(datetime.combine(day, time.min, tzinfo=zone).timestamp())
+    except (ValueError, OverflowError, OSError):
+        abort(400, "Choose a date in the supported range.")
 
 
 def cleanup(conn, cutoff):

@@ -28,12 +28,13 @@ def run(app, **listener):
     origin = app.config["PUBLIC_ORIGIN"]
     print(f"Sign in at {origin}/login and open Room display from the desk.", flush=True)
     try:
-        # The same-host proxy preserves Host and overwrites the original scheme.
+        # Only the loopback proxy supplies client addresses and the original scheme.
         serve(
             app,
             **listener,
             trusted_proxy="127.0.0.1",
-            trusted_proxy_headers={"x-forwarded-proto"},
+            trusted_proxy_count=1,
+            trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
             max_request_body_size=524288,
         )
     finally:

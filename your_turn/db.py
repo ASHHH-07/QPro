@@ -4,13 +4,17 @@ import secrets
 import sqlite3
 import time
 import unicodedata
+from pathlib import Path
 
 import click
 from flask import current_app, g, has_request_context
 from flask.cli import with_appcontext
 
 
-def connect_queue(path, *, create=False, expected=None):
+def connect_queue(path, *, create=False, expected=None, legacy=False):
+    from . import directory
+
+    path = Path(path)
     # Opening a missing workspace must fail rather than silently replacing it.
     target = path if create else path.resolve().as_uri() + "?mode=rw"
     connection = sqlite3.connect(target, timeout=5, uri=not create)
@@ -19,6 +23,8 @@ def connect_queue(path, *, create=False, expected=None):
     if expected is not None:
         try:
             verify_identity(connection, expected)
+            if expected == directory.LOCAL:
+                verify_pair(connection, directory.directory(), legacy=legacy)
         except sqlite3.Error:
             connection.close()
             raise
@@ -31,13 +37,47 @@ def verify_identity(connection, expected):
         raise sqlite3.OperationalError("Workspace database identity mismatch.")
 
 
+def installation(conn):
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='installation'"
+    ).fetchone():
+        return None
+    row = conn.execute("SELECT token FROM installation WHERE id=1").fetchone()
+    if not row or not row[0]:
+        raise sqlite3.DatabaseError("Missing installation identity.")
+    return row[0]
+
+
+def verify_pair(queue, identities, *, legacy=False):
+    left, right = installation(queue), installation(identities)
+    if left != right or (not left and not legacy):
+        raise sqlite3.OperationalError("Restore the matching queue and directory together.")
+    return left
+
+
+def pair_databases(queue, path):
+    # SQLite commits the two markers together using the same rollback journal protocol.
+    queue.execute("ATTACH DATABASE ? AS identities", (str(path),))
+    try:
+        with queue:
+            queue.execute("BEGIN IMMEDIATE")
+            token = secrets.token_hex(32)
+            for schema in ("main", "identities"):
+                queue.execute(
+                    f"CREATE TABLE {schema}.installation (id INTEGER PRIMARY KEY CHECK(id=1), token TEXT NOT NULL)"
+                )
+                queue.execute(f"INSERT INTO {schema}.installation VALUES (1,?)", (token,))
+    finally:
+        queue.execute("DETACH DATABASE identities")
+
+
 def get_db():
     if "db" not in g:
         if has_request_context():
             # No fallback to the original queue on an unbound HTTP request.
             g.db = connect_queue(g.queue_path, expected=g.queue_org)
         else:
-            g.db = connect_queue(current_app.config["DATABASE"], create=True)
+            g.db = connect_queue(current_app.config["DATABASE"], expected="local")
     return g.db
 
 
@@ -47,18 +87,42 @@ def close_db(error=None):
 
 
 def ensure_schema():
+    base = Path(current_app.config["DATABASE"])
+    identities = base.with_suffix(".directory.sqlite3")
+    workspaces = base.parent / (base.stem + "-workspaces")
+    if not base.is_file() and (identities.exists() or workspaces.exists()):
+        raise RuntimeError("Missing local queue. Restore the matching backup.")
+    close_db()
+    queue = connect_queue(base, create=not base.exists())
+    try:
+        initialize_local(queue, identities, workspaces)
+    finally:
+        queue.close()
+
+
+def initialize_local(queue, identities, workspaces):
     from . import directory
 
-    queue = get_db()
     linked = queue.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='queue_identity'"
     ).fetchone()
+    paired = False
     if linked:
         verify_identity(queue, directory.LOCAL)
+        if not identities.is_file():
+            raise RuntimeError("Missing identity directory. Restore the matching backup.")
+        conn = directory.directory()
+        if not conn.execute("SELECT 1 FROM organizations WHERE id='local'").fetchone():
+            raise RuntimeError("Incomplete identity directory. Restore the matching backup.")
+        paired = verify_pair(queue, conn, legacy=True)
+    elif identities.exists() or workspaces.exists():
+        raise RuntimeError("Unrecognized local queue. Restore the matching backup.")
     migrate_queue(queue)
     directory.initialize(allow_bootstrap=not linked)
     with queue:
         queue.execute("INSERT OR IGNORE INTO queue_identity VALUES (1, ?)", (directory.LOCAL,))
+    if not paired:
+        pair_databases(queue, identities)
 
 
 def prepare_queue(path, org, *, create=False):
@@ -502,17 +566,22 @@ def public_call(row):
 
 def board():
     calls = get_db().execute(
-        """SELECT c.slot AS counter, c.name AS counter_name, t.number, t.series
+        """SELECT c.slot AS counter, c.name AS counter_name, t.number, t.series, s.repeats
            FROM calls a JOIN tickets t ON a.ticket_id = t.id
+           JOIN service s ON s.ticket=t.id
            JOIN counters c ON c.id = a.counter_id
            WHERE a.closed_at IS NULL ORDER BY a.id"""
     )
     active = list(map(public_call, calls))
     # All active tickets belong to the same series. Keep the public JSON unchanged.
     series = active[0]["series"] if active else 0
+    repeats = {}
     for call in active:
         del call["series"]
-    return {"calls": active, "series": series}
+        count = call.pop("repeats")
+        if count:
+            repeats[str(call["number"])] = count
+    return {"calls": active, "series": series, "repeats": repeats}
 
 
 def find_ticket(token):

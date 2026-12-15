@@ -107,12 +107,16 @@ def http_error(error):
 
 @bp.app_errorhandler(db.QueueConflict)
 def queue_conflict(error):
+    if request.blueprint == "workspace" and not request.path.startswith("/api/"):
+        return render_template("problem.html", message=str(error)), 409
     return {"error": str(error)}, 409
 
 
-@bp.app_errorhandler(sqlite3.OperationalError)
+@bp.app_errorhandler(sqlite3.DatabaseError)
 def database_unavailable(error):
-    current_app.logger.error("Queue database unavailable: %s", error)
+    current_app.logger.error("Queue database unavailable (%s).", type(error).__name__)
+    if request.endpoint == "business.health":
+        return {"status": "unavailable"}, 503
     abort_message = "Queue unavailable. Refresh before trying again."
     if request.path.startswith("/api/"):
         return {"error": abort_message}, 503
@@ -173,15 +177,9 @@ def display_data():
     name = directory.bind_display()
     snapshot = db.board()
     prefs = db.settings()
-    repeats = {
-        str(r[0]): r[1]
-        for r in db.get_db().execute(
-            """SELECT number,repeats FROM tickets JOIN service ON service.ticket=tickets.id WHERE status='called' AND repeats>0"""
-        )
-    }
     return {
         "calls": snapshot["calls"],
-        "repeats": repeats,
+        "repeats": snapshot["repeats"],
         "announcement": prefs["announcement"],
         "prefix": prefs["prefix"],
         "theme": prefs["theme"],
@@ -204,7 +202,10 @@ def ticket_worker():
 def board_data():
     directory.public_board()
     snapshot = db.board()
-    return {"calls": snapshot["calls"]}, {"X-Ticket-Series": str(snapshot["series"])}
+    result = {"calls": snapshot["calls"]}
+    if request.headers.get("X-Display-Details") == "1":
+        result.update(repeats=snapshot["repeats"], prefix=db.settings()["prefix"])
+    return result, {"X-Ticket-Series": str(snapshot["series"])}
 
 
 @bp.get("/api/ticket")
@@ -346,7 +347,7 @@ def service_action(ticket_id, action):
             )
         else:
             changed = conn.execute(
-                """UPDATE service SET outcome=NULL,repeats=0,operator=NULL,desk=NULL
+                """UPDATE service SET outcome=NULL,repeats=repeats+1,operator=NULL,desk=NULL
                 WHERE ticket=? AND outcome='missed' AND EXISTS(
                 SELECT 1 FROM tickets t JOIN counters c ON c.category=t.category AND c.slot IS NOT NULL
                 WHERE t.id=? AND t.series=(SELECT series FROM ticket_numbering))""",

@@ -22,7 +22,7 @@
   <img class="org-logo" hidden alt="">
   <h1 data-t>Now calling</h1><p id="announcement"></p>
   <div id="board-update" aria-live="polite" aria-atomic="true">
-    <div class="calls" data-series="{{ series }}">
+    <div class="calls" data-series="{{ series }}" data-repeats='{{ repeats|default({})|tojson }}'>
       {% for call in calls %}{{ call_row(call) }}{% endfor %}
     </div>
     <div class="panel empty" {% if calls %}hidden{% endif %}>

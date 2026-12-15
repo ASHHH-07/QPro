@@ -12,7 +12,6 @@ from threading import Thread
 
 from .serve import hosted_app, run
 
-
 DIRECTORY = Path("instance/demo")
 ADDRESS = DIRECTORY / "url.txt"
 STOP = DIRECTORY / "stop"

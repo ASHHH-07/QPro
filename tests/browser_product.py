@@ -65,6 +65,8 @@ def check_product(browser, origin, password):
     expect(board.locator("#announcement")).to_contain_text("Have your ticket ready")
     admin.locator(".call").first.click()
     expect(board.locator(".calls")).to_contain_text("Q-1", timeout=9000)
+    # Skip the empty snapshot between two assignments of the same ticket.
+    board.context.set_offline(True)
     admin.get_by_role("button", name="Recall", exact=True).click()
     admin.on("dialog", lambda d: d.accept())
     admin.get_by_role("button", name="Mark missed").click()
@@ -73,6 +75,8 @@ def check_product(browser, origin, password):
     expect(visitor.locator("#status")).to_have_text("Waiting", timeout=9000)
     admin.locator(".call").last.click()
     expect(visitor.locator("#status")).to_have_text("Go to Counter 2", timeout=9000)
+    board.context.set_offline(False)
+    expect(board.locator(".calls")).to_contain_text("Counter 2", timeout=9000)
     admin.locator(".finish").last.click()
     expect(visitor.locator("#rating")).to_be_visible(timeout=9000)
     visitor.locator("#score").select_option("5")

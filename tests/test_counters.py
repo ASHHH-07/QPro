@@ -2,6 +2,7 @@ import sqlite3
 from contextlib import closing
 
 from your_turn.db import get_db
+
 from .test_queue import CALL, CLOSE, QUEUE, QueueCase
 
 COUNTERS = "/api/staff/counters"

@@ -336,35 +336,49 @@ def webhook():
             request.headers.get("Stripe-Signature", ""),
             os.environ["QPRO_STRIPE_WEBHOOK"],
         )
-    except (ValueError, stripe.SignatureVerificationError):
+        kind = event["type"]
+        if not isinstance(kind, str):
+            abort(400)
+    except (ValueError, KeyError, TypeError, AttributeError, stripe.SignatureVerificationError):
         abort(400)
-    if event["type"] in (
+    if kind in (
         "checkout.session.completed",
         "checkout.session.async_payment_succeeded",
         "checkout.session.expired",
         "checkout.session.async_payment_failed",
     ):
-        obj = event["data"]["object"]
+        try:
+            obj = event["data"]["object"]
+            checkout_id = obj["id"]
+            if not isinstance(checkout_id, str) or not checkout_id:
+                abort(400)
+            failed = kind in ("checkout.session.expired", "checkout.session.async_payment_failed")
+            if not failed:
+                paid = obj["payment_status"] == "paid"
+                if paid:
+                    amount = obj["amount_total"]
+                    currency = obj["currency"]
+                    reference = obj["client_reference_id"]
+        except (KeyError, TypeError, AttributeError):
+            abort(400)
         with auth.directory() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            row = conn.execute("SELECT * FROM invoices WHERE checkout=?", (obj["id"],)).fetchone()
+            row = conn.execute("SELECT * FROM invoices WHERE checkout=?", (checkout_id,)).fetchone()
             if row and not row["paid"]:
-                if event["type"] in (
-                    "checkout.session.expired",
-                    "checkout.session.async_payment_failed",
-                ):
+                if failed:
                     conn.execute(
                         "UPDATE invoices SET checkout=NULL,attempt=attempt+1 WHERE id=?",
                         (row["id"],),
                     )
-                elif obj["payment_status"] == "paid":
+                elif paid:
                     if (
-                        obj["amount_total"] != row["amount"] * 100
-                        or obj["currency"] != "inr"
-                        or obj["client_reference_id"] != row["id"]
+                        type(amount) is not int
+                        or amount != row["amount"] * 100
+                        or currency != "inr"
+                        or reference != row["id"]
                     ):
                         abort(400)
-                    credit(conn, row, "stripe/" + obj["id"], "Stripe")
+                    credit(conn, row, "stripe/" + checkout_id, "Stripe")
     return "", 204
 
 
@@ -410,6 +424,16 @@ def health():
     conn = auth.directory()
     if not conn.execute("SELECT 1 FROM organizations WHERE id='platform'").fetchone():
         return {"status": "unavailable"}, 503
-    last = conn.execute("SELECT maintenance FROM worker_status WHERE id=1").fetchone()
-    recent = bool(last and last[0] > time.time() - 4200)
-    return {"status": "ok", "maintenance": "recent" if recent else "check worker"}
+    from .maintenance import check_storage
+
+    check_storage()
+    last = conn.execute("SELECT maintenance,heartbeat FROM worker_status WHERE id=1").fetchone()
+    now = time.time()
+    recent = bool(last and last[0] and 0 <= now - last[0] < 4200)
+    live = bool(last and last[1] and 0 <= now - last[1] < 120)
+    ready = (recent and live) or not current_app.config.get("PUBLIC_ORIGIN")
+    return {
+        "status": "ok" if ready else "degraded",
+        "maintenance": "recent" if recent else "check worker",
+        "worker": "recent" if live else "check worker",
+    }, 200 if ready else 503

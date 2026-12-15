@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit
 
-from .test_queue import CALL, CLOSE, ISSUE, QUEUE, QueueCase
 from .test_counters import COUNTERS
+from .test_queue import CALL, CLOSE, ISSUE, QUEUE, QueueCase
 
 
 class CategoryTests(QueueCase):

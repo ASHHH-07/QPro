@@ -7,7 +7,7 @@
 <label for="recovery">Recovery code</label><input id="recovery" readonly value="{{ code }}"><a class="activate" href="/security">I have saved it</a></section>
 {% else %}
 <div class="admin-grid"><form class="panel" method="post">{{ csrf() }}
-{% if qr %}<h2>Connect your authenticator</h2><img class="setup-qr" src="{{ qr }}" alt="Authenticator setup QR code"><p>{{ seed }}</p>
+{% if qr %}<h2>Connect your authenticator</h2><img class="setup-qr" src="{{ qr }}" alt="Authenticator setup QR code"><p>{{ seed }}</p><p>Verify within 10 minutes using this browser session.</p>
 {% else %}<h2>Two-factor authentication</h2><p>Authenticator {{ 'enabled' if status.active else 'off' }} · Recovery code {{ 'issued' if status.saved else 'not generated' }}</p>{% endif %}
 <label for="current">Current password</label><input type="password" id="current" name="current" autocomplete="current-password" required>
 {% if qr or status.active %}<label for="otp">Fresh authenticator code</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" required>{% endif %}

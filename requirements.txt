@@ -8,3 +8,7 @@ reportlab>=4.3,<5
 stripe>=15,<16
 tzdata>=2025.1
 Pillow>=11,<14
+setuptools>=84.1.0
+cryptography>=51.0.1
+requests>=2.34.2,<3
+py-vapid>=1.9.6,<2

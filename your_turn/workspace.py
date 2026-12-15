@@ -82,13 +82,15 @@ def image_data(previous):
 def save_settings():
     try:
         zone = field("zone")
+        if not re.fullmatch(r"[A-Za-z0-9_+/-]{1,100}", zone):
+            raise ValueError
         tz = ZoneInfo(zone)
         opens, closes = field("opens"), field("closes")
         if opens or closes:
             if (
-                clock.fromisoformat(opens) >= clock.fromisoformat(closes)
-                or len(opens) != 5
-                or len(closes) != 5
+                not re.fullmatch(r"[0-9]{2}:[0-9]{2}", opens)
+                or not re.fullmatch(r"[0-9]{2}:[0-9]{2}", closes)
+                or clock.fromisoformat(opens) >= clock.fromisoformat(closes)
             ):
                 raise ValueError
         holidays = " ".join(
@@ -227,7 +229,7 @@ def switch():
             "UPDATE sessions SET branch=? WHERE digest=?", (target, auth.digest(session["sid"]))
         )
         auth.audit("Switched workspace", slug or "Home")
-    session["csrf"] = secrets.token_urlsafe()
+        auth.rotate_session(conn)
     return redirect("/staff", 303)
 
 
@@ -248,6 +250,7 @@ def join(slug):
     entitlement(org["valid_until"])
     session.setdefault("csrf", secrets.token_urlsafe())
     if request.method == "POST":
+        auth.throttle(auth.digest(f"check-in/{slug}/{request.remote_addr}"), limit=120)
         auth.throttle(auth.digest(f"join/{slug}/{session['csrf']}"))
         if (
             session.get("join_org") != org["id"]

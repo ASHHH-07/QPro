@@ -12,7 +12,7 @@ Run `.\.venv\Scripts\python.exe -m your_turn.review` after installing the requir
 
 See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, subscription plans, billing and business support. Each organization has an independent desk, team, display link and ticket sequence. Existing accounts use the organization code `local`.
 
-Open **Room display** from the signed-in desk. The old public board stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
+Open **Room display** from the signed-in desk. Hosted servers require the private link from the start. The old public board in local mode stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
 
 ## Run the public demo
 

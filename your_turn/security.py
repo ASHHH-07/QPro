@@ -7,7 +7,7 @@ import time
 
 import pyotp
 import segno
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from flask import (
     Blueprint,
     abort,
@@ -16,6 +16,7 @@ from flask import (
     g,
     redirect,
     render_template,
+    request,
     session,
     url_for,
 )
@@ -34,10 +35,16 @@ def vault():
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"qpro/totp/v1/" + key).digest()))
 
 
-def valid_step(account, code):
+def valid_step(account, code, *, ttl=None):
     if not code.isascii() or not code.isdigit() or len(code) != 6:
         return None
-    otp = pyotp.TOTP(vault().decrypt(account["mfa"]).decode())
+    try:
+        otp = pyotp.TOTP(vault().decrypt(account["mfa"], ttl=ttl).decode())
+    except InvalidToken:
+        if ttl is None:
+            current_app.logger.error("Authenticator key unavailable. Check the signing key.")
+            abort(503, "Authenticator unavailable. Contact your administrator.")
+        return None
     step = int(time.time()) // 30
     for tick in (step, step - 1, step + 1):
         if tick > account["last_step"] and secrets.compare_digest(otp.at(tick * 30), code):
@@ -45,10 +52,22 @@ def valid_step(account, code):
     return None
 
 
+def check_current(conn, uid):
+    row = conn.execute("SELECT * FROM accounts WHERE id=? AND enabled=1", (uid,)).fetchone()
+    if (
+        not row
+        or not row["password"]
+        or not check_password_hash(row["password"], request.form.get("current", ""))
+    ):
+        abort(400, "Check the current password.")
+    step = valid_step(row, field("otp")) if row["mfa"] else None
+    if row["mfa"] and step is None:
+        abort(400, "Enter a fresh authenticator code.")
+    return row, step
+
+
 @bp.route("/recover", methods=["GET", "POST"])
 def recover():
-    from flask import request
-
     if g.actor:
         return redirect("/security")
     session.setdefault("csrf", secrets.token_urlsafe())
@@ -56,6 +75,7 @@ def recover():
         return render_template("recover.html")
     code = field("organization").lower()
     username = field("username").lower()
+    auth.throttle(auth.digest(f"recover/{request.remote_addr}"), limit=100)
     auth.throttle(auth.digest(f"recovery/{code}/{username}"))
     conn = auth.directory()
     key = auth.digest(field("recovery"))
@@ -70,7 +90,7 @@ def recover():
     with conn:
         conn.execute("BEGIN IMMEDIATE")
         if not conn.execute(
-            """UPDATE accounts SET password=?,recovery=NULL,mfa=NULL,pending=NULL,last_step=0
+            """UPDATE accounts SET password=?,recovery=NULL,mfa=NULL,pending=NULL,pending_session=NULL,last_step=0
                         WHERE id=? AND recovery=? AND enabled=1""",
             (password, row["id"], key),
         ).rowcount:
@@ -84,8 +104,6 @@ def recover():
 
 @bp.route("/security", methods=["GET", "POST"])
 def security():
-    from flask import request
-
     if not g.actor:
         abort(401)
     conn = auth.directory()
@@ -106,12 +124,7 @@ def security():
         )
     action = field("action")
     auth.throttle(auth.digest(f"security/{uid}"))
-    row = conn.execute("SELECT * FROM accounts WHERE id=?", (uid,)).fetchone()
-    if not check_password_hash(row["password"], request.form.get("current", "")):
-        abort(400, "Check the current password.")
-    step = valid_step(row, field("otp")) if row["mfa"] else None
-    if row["mfa"] and step is None:
-        abort(400, "Enter a fresh authenticator code.")
+    row, step = check_current(conn, uid)
     result = {}
     with start_change():
         if (
@@ -125,14 +138,22 @@ def security():
         if action == "enroll" and not row["mfa"]:
             seed = pyotp.random_base32()
             uri = pyotp.TOTP(seed).provisioning_uri(
-                g.actor["code"] + "/" + g.actor["username"], issuer_name="QPro"
+                conn.execute(
+                    "SELECT code FROM organizations WHERE id=?", (g.actor["home"],)
+                ).fetchone()[0]
+                + "/"
+                + g.actor["username"],
+                issuer_name="QPro",
             )
             conn.execute(
-                "UPDATE accounts SET pending=? WHERE id=?", (vault().encrypt(seed.encode()), uid)
+                "UPDATE accounts SET pending=?,pending_session=? WHERE id=?",
+                (vault().encrypt(seed.encode()), current, uid),
             )
             result = dict(qr=segno.make_qr(uri).png_data_uri(scale=4), seed=seed)
         elif action == "confirm" and not row["mfa"] and row["pending"]:
-            tick = valid_step({"mfa": row["pending"], "last_step": 0}, field("otp"))
+            if row["pending_session"] != current:
+                abort(400, "Start setup again on this device.")
+            tick = valid_step({"mfa": row["pending"], "last_step": 0}, field("otp"), ttl=600)
             if (
                 not tick
                 or not conn.execute(
@@ -151,7 +172,9 @@ def security():
             conn.execute("UPDATE accounts SET recovery=? WHERE id=?", (auth.digest(recovery), uid))
             result = dict(code=recovery)
         if action != "enroll":
+            conn.execute("UPDATE accounts SET pending=NULL,pending_session=NULL WHERE id=?", (uid,))
             conn.execute("DELETE FROM sessions WHERE account=? AND digest<>?", (uid, current))
+            auth.rotate_session(conn)
         auth.audit("Account security · " + action, g.actor["username"], org=g.actor["home"])
     if result:
         return render_template("security.html", **result)

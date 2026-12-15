@@ -1,5 +1,18 @@
 # QPro progress
 
+## Security and reliability review on 15 December 2026
+
+The review branch is `feature/organization-workspaces`. See [the walkthrough](REVIEW.md) for local sign-in, review scenarios and deployment prerequisites.
+
+- [x] Rotate session identifiers on branch switches and security updates. Bind authenticator setup to one session for ten minutes and require a fresh code for password changes when enabled.
+- [x] Protect hosted room displays from first startup. Verify recall and reassignment after a display disconnects. Preserve the existing local single-organization display option.
+- [x] Reject mismatched storage, stage complete restores, invalidate old display links after recovery and surface stale hosted workers. Test provider retries, incomplete events, incorrect amounts and duplicate delivery without real charges.
+- [x] Verify migration and restore on private copies of four encrypted archives. Compare the original database before and after the upgrade. All eight tickets, eight calls, two counters, numbering, preferences and three accounts matched.
+- [x] Upgrade setuptools and check 43 installed Python packages against the advisory service. The repeat scan reported no known vulnerabilities. Python lint, JavaScript syntax and dependency checks passed.
+- [x] Run all nine browser suites, including accessibility, Hindi audio, mobile views, simulated push and the HTTPS restart. Verify the local app on port 5000 and the separate preview on port 5055. All eight sign-ins across both apps passed.
+- [x] Pass all 59 backend tests, including 160 ticket lifecycles across four simultaneous organizations and an encrypted backup during service. The repeatable checks are in [test_reliability.py](tests/test_reliability.py).
+- [ ] Owner review and merge. A public launch still needs hosted configuration, real payment and notification checks, independent security and legal review, and an operator rehearsal on the intended devices.
+
 ## Product review on 15 December 2026
 
 - [x] Phase 5 — sign-in protection, recovery, sessions, permissions and backups.

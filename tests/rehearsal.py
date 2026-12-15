@@ -15,7 +15,7 @@ from pathlib import Path
 import requests
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import expect, sync_playwright
 
 from .browser_smoke import exercise
 
@@ -44,13 +44,13 @@ def ready(directory, origin, processes):
         root = next(directory.rglob("root.crt"), None)
         if root:
             try:
-                response = requests.get(origin + "/api/board", verify=str(root), timeout=2)
+                response = requests.get(origin + "/health", verify=str(root), timeout=2)
                 if response.ok:
                     return response.json()
             except requests.ConnectionError:
                 pass
         time.sleep(0.2)
-    raise RuntimeError("The HTTPS board did not become ready.")
+    raise RuntimeError("The HTTPS service did not become ready.")
 
 
 def rehearse(directory, caddy):
@@ -67,7 +67,7 @@ def rehearse(directory, caddy):
     server = [sys.executable, "-m", "your_turn.serve"]
     with running([caddy, "run", "--config", "Caddyfile"], env) as proxy:
         with running(server, env) as app:
-            assert ready(directory, origin, (app, proxy)) == {"calls": []}
+            assert ready(directory, origin, (app, proxy))["worker"] == "recent"
             password = (data / "staff-password.txt").read_text().strip()
             cert = x509.load_pem_x509_certificate(next(directory.rglob("127.0.0.1.crt")).read_bytes())
             public = cert.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
@@ -94,9 +94,11 @@ def rehearse(directory, caddy):
                 app.terminate()
                 app.wait(timeout=10)
                 with running(server, env) as restarted:
-                    assert ready(directory, origin, (restarted, proxy)) == {
-                        "calls": [{"counter": 2, "number": 3}]
-                    }
+                    assert ready(directory, origin, (restarted, proxy))["worker"] == "recent"
+                    display = browser.new_page()
+                    display.goto(origin + desk.locator('a[href^="/display#"]').get_attribute("href"))
+                    expect(display.locator(".calls")).to_contain_text("Ticket 3")
+                    expect(display.locator(".calls")).to_contain_text("Counter 2")
                     visitor = browser.new_page()
                     visitor.goto(link)
                     expect(visitor.locator("#status")).to_have_text("Go to Counter 2")

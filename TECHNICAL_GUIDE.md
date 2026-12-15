@@ -18,9 +18,9 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | `/team` | Organization Admin | Manage own staff and replace the room display link. |
 | `/password` | Signed-in account | Change password and revoke all sessions for this account. |
 | `/display#<key>` and `GET /api/display` | Display link holder | Show only active calls for the authorized organization. |
-| `/board` | Legacy public display | Original single-organization setup only. |
+| `/board` | Legacy public display | Original local single-organization setup only. Hosted instances require a private link. |
 | `/ticket#<private-token>` | Link holder | Load one ticket and manage optional alerts. |
-| `GET /api/board` | Legacy single-organization mode | Return active public ticket numbers and counters only. |
+| `GET /api/board` | Legacy local single-organization mode | Return active ticket numbers and counters. The display can request prefix and recall updates. |
 | `GET /api/ticket` | Ticket token | Return that ticket's status, counter, and last update. |
 | `GET /api/staff/queue` | Staff session | Return waiting tickets and the active ticket at each counter. |
 | `POST /api/staff/tickets` | Staff session | Issue a ticket for a served `category` and return its number, category and private link. |

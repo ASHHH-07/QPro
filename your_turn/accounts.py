@@ -15,7 +15,7 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import generate_password_hash
 
 from . import db
 from . import directory as identities
@@ -74,7 +74,13 @@ def authorize():
 def start_change():
     conn = identities.directory()
     conn.execute("BEGIN IMMEDIATE")
-    if not identities.actor():
+    actor = identities.actor()
+    if (
+        not actor
+        or not g.actor
+        or any(actor[key] != g.actor[key] for key in ("id", "role", "org", "permissions"))
+    ):
+        conn.rollback()
         abort(401)
     return conn
 
@@ -326,7 +332,7 @@ def member(account):
         if action == "invite" and not row["enabled"]:
             check_seats(conn, org)
         conn.execute(
-            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,mfa=NULL,pending=NULL,last_step=0,recovery=NULL
+            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,mfa=NULL,pending=NULL,pending_session=NULL,last_step=0,recovery=NULL
                         WHERE id=? AND org=?""",
             (account, org),
         )
@@ -355,19 +361,27 @@ def rotate():
 
 @bp.route("/password", methods=["GET", "POST"])
 def password():
-    if request.method == "GET":
-        return render_template("password.html")
+    from .security import check_current
+
     conn = identities.directory()
     account = g.actor["id"]
+    if request.method == "GET":
+        active = conn.execute(
+            "SELECT mfa IS NOT NULL FROM accounts WHERE id=?", (account,)
+        ).fetchone()
+        return render_template("password.html", active=active and active[0])
     identities.throttle(identities.digest(f"password/{account}"))
-    previous = conn.execute("SELECT password FROM accounts WHERE id=?", (account,)).fetchone()[0]
-    if not previous or not check_password_hash(previous, request.form.get("current", "")):
-        abort(400, "Incorrect current password.")
+    row, step = check_current(conn, account)
     hashed = new_password()
     with start_change():
-        conn.execute("UPDATE accounts SET password=? WHERE id=?", (hashed, account))
+        if not conn.execute(
+            """UPDATE accounts SET password=?,pending=NULL,pending_session=NULL,last_step=?
+               WHERE id=? AND password=? AND mfa IS ? AND last_step=?""",
+            (hashed, step or 0, account, row["password"], row["mfa"], row["last_step"]),
+        ).rowcount:
+            abort(409)
         conn.execute("DELETE FROM sessions WHERE account=?", (account,))
-        identities.audit("Changed password", g.actor["username"])
+        identities.audit("Changed password", g.actor["username"], org=g.actor["home"])
     session.clear()
     flash("Password changed. Sign in again on each device.")
     return redirect(url_for("main.login"), 303)

@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import secrets
-import sqlite3
 import tempfile
 import threading
 import unittest
@@ -218,7 +217,9 @@ class QueueTests(QueueCase):
         with self.app.app_context(), get_db() as db:
             db.execute("""CREATE TRIGGER reject_call BEFORE INSERT ON calls
                           BEGIN SELECT RAISE(ABORT, 'failed insert'); END""")
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.post(CALL.format(2))
+        with self.assertLogs(self.app.logger, level="ERROR"):
+            response = self.post(CALL.format(2))
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("failed insert", response.text)
         self.assertEqual(self.ticket(token)["status"], "waiting")
         self.assertEqual(self.client.get("/api/board").json, {"calls": []})

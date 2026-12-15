@@ -59,7 +59,8 @@ class HostedTests(unittest.TestCase):
             self.assertEqual(db.queue()["waiting"][0]["number"], 2)
         client = restarted.test_client()
         board = client.get("/api/board", base_url=ORIGIN)
-        self.assertEqual(board.json, {"calls": [{"number": 1, "counter": 2}]})
+        self.assertEqual(board.status_code, 401)
+        self.assertEqual(client.get("/board", base_url=ORIGIN).status_code, 401)
         for path in ("/api/staff/tickets", "/api/staff/tickets/1/close",
                      "/api/staff/counters/1/call-next"):
             self.assertEqual(client.post(path, base_url=ORIGIN).status_code, 401)

@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import json
-import sqlite3
 import time
 from unittest.mock import patch
 
@@ -9,6 +8,7 @@ import requests
 
 from your_turn import push
 from your_turn.db import get_db
+
 from .test_queue import CALL, CLOSE, QueueCase
 
 URL = "/api/ticket/push"
@@ -160,8 +160,10 @@ class PushTests(QueueCase):
         with self.app.app_context(), get_db() as db:
             db.execute("""CREATE TRIGGER reject_job BEFORE INSERT ON pending_alerts
                           BEGIN SELECT RAISE(ABORT, 'failed insert'); END""")
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.post(CALL.format(1))
+        with self.assertLogs(self.app.logger, level="ERROR"):
+            result = self.post(CALL.format(1))
+        self.assertEqual(result.status_code, 503)
+        self.assertNotIn("failed insert", result.text)
         self.assertEqual(self.ticket(self.token)["status"], "waiting")
         self.assertEqual(self.client.get("/api/board").json["calls"], [])
 

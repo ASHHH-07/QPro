@@ -82,7 +82,7 @@ def check_simultaneous_audio(board):
         {"number": 105, "counter": 1},
     ]
     board.get_by_role("button", name="Enable sound").click()
-    board.route("**/api/board", lambda route: route.fulfill(json={"calls": calls}))
+    board.route("**/api/display", lambda route: route.fulfill(json={"calls": calls}))
     board.get_by_role("button", name="Refresh").click()
     expect(board.locator(".calls")).to_contain_text("Ticket 105")
     verify_call(board, "en", [0, 3, 5, 12, 0, 2, 1, 6, 11])
@@ -100,9 +100,6 @@ def exercise(browser, origin, password):
     desk = context.new_page()
     board = context.new_page()
     observe_audio(board)
-    board.goto(origin + "/board")
-    expect(board.get_by_text("No active calls")).to_be_visible()
-    board.get_by_role("button", name="Enable sound").click()
     desk.goto(origin + "/staff")
     desk.locator("#language").select_option("hi")
     expect(desk.get_by_role("heading", name="कर्मचारी लॉगिन")).to_be_visible()
@@ -111,6 +108,10 @@ def exercise(browser, origin, password):
     desk.get_by_role("button", name="लॉगिन करें").click()
     expect(desk.get_by_role("heading", name="स्वागत कक्ष")).to_be_visible()
     desk.locator("#language").select_option("en")
+    board.goto(origin + desk.locator('a[href^="/display#"]').get_attribute("href"))
+    expect(board.locator("#live")).to_have_text("Live")
+    expect(board.get_by_text("No active calls")).to_be_visible()
+    board.get_by_role("button", name="Enable sound").click()
     other = context.new_page()
     other.goto(origin + "/staff")
     visitors = []
@@ -166,14 +167,14 @@ def exercise(browser, origin, password):
     expect(first_ticket.locator("#status")).to_have_text("Go to Counter 2")
     check_ticket_accessibility(first_ticket)
     verify_call(board, "en", [0, 2, 12])
-    with board.expect_response("**/api/board"):
+    with board.expect_response("**/api/display"):
         board.get_by_role("button", name="Refresh").click()
     assert board.evaluate("played.length") == 3
     board.reload()
     board.get_by_role("button", name="Enable sound").click()
     board.locator("#language").select_option("hi")
     expect(board.locator(".calls")).to_contain_text("काउंटर 2")
-    with board.expect_response("**/api/board"):
+    with board.expect_response("**/api/display"):
         board.get_by_role("button", name="अपडेट करें").click()
     assert board.evaluate("played.length") == 0
 
