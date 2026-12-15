@@ -2,6 +2,8 @@
 {% block title %}Reception desk{% endblock %}
 {% block actions %}
   {{ super() }}
+  {% if g.actor.role == 'admin' %}<a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
+  <a href="{{ url_for('accounts.password') }}" data-t>Account</a>
   <form action="{{ url_for('.logout') }}" method="post">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
     <button class="text">{{ icon('logout') }} <span data-t>Sign out</span></button>
@@ -27,8 +29,8 @@
       </span>
     </h3>
     <div class="counter-tools">
-      <button data-manage="rename" aria-label="Edit counter" aria-describedby="counter-{{ c.id }}">{{ icon('edit') }}</button>
-      <button data-manage="delete" aria-label="Delete counter" aria-describedby="counter-{{ c.id }}">{{ icon('trash') }}</button>
+      <button disabled data-manage="rename" aria-label="Edit counter" aria-describedby="counter-{{ c.id }}">{{ icon('edit') }}</button>
+      <button disabled data-manage="delete" aria-label="Delete counter" aria-describedby="counter-{{ c.id }}">{{ icon('trash') }}</button>
     </div>
   </div>
   <div class="counter-category">
@@ -44,7 +46,7 @@
     </div>
     <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
   </div>
-  <button class="finish" aria-describedby="counter-{{ c.id }}"
+  <button class="finish" aria-disabled="true" aria-describedby="counter-{{ c.id }}"
           data-url="{{ url_for('.close', ticket_id=0) }}"
           data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
     {{ icon('done') }} <span data-t>Close ticket</span>
@@ -60,14 +62,15 @@
 <main class="wrap desk" data-queue="{{ url_for('.staff_queue') }}">
   <div class="heading row">
     <div>
+      <p class="eyebrow workspace"><bdi>{{ g.actor.name }}</bdi> · {{ g.actor.username }}</p>
       <h1 data-t>Reception desk</h1>
       <p data-t>Call visitors in order of arrival within each category.</p>
     </div>
     <div class="buttons">
       <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
       <label for="issue-category" class="sr-only" data-t>Category</label>
-      <select id="issue-category" class="category-select" required></select>
-      <button class="primary" id="issue" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
+      <select id="issue-category" disabled class="category-select" required></select>
+      <button class="primary" id="issue" aria-disabled="true" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
   <p id="notice" role="alert" class="error" hidden></p>
@@ -96,7 +99,7 @@
     <section class="counters" data-url="{{ url_for('.manage_counter') }}">
       <div class="row">
         <h2 data-t>Service counters</h2>
-        <button id="add-counter" data-manage="add">{{ icon('plus') }} <span data-t>Add counter</span></button>
+        <button id="add-counter" disabled data-manage="add">{{ icon('plus') }} <span data-t>Add counter</span></button>
       </div>
       <template id="counter-card">{{ counter_card({'id': 0, 'counter': 0}) }}</template>
       {% for c in counters %}{{ counter_card(c) }}{% endfor %}
@@ -137,7 +140,7 @@
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
-    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <span data-t>Clinic reception</span></p>
+    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <bdi>{{ g.actor.name }}</bdi></p>
     <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
     <div id="receipt-category"></div>
     <p data-t>Watch the room display for your number.</p>

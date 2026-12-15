@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block actions %}
+  {% if g.actor %}
+    {% if g.actor.role == "super" %}
+      <a href="{{ url_for('accounts.platform') }}" data-t>Organizations</a>
+    {% else %}
+      <a href="{{ url_for('main.staff') }}" data-t>Reception desk</a>
+      {% if g.actor.role == 'admin' %}<a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
+    {% endif %}
+    <a href="{{ url_for('accounts.password') }}" data-t>Account</a>
+    <form method="post" action="{{ url_for('main.logout') }}">
+      {{ csrf() }}
+      <button class="text">{{ icon('logout') }} <span data-t>Sign out</span></button>
+    </form>
+  {% else %}
+    <a href="{{ url_for('main.login') }}" data-t>Staff sign-in</a>
+  {% endif %}
+{% endblock %}
+{% macro csrf() %}<input name="csrf" type="hidden" value="{{ session.csrf }}">{% endmacro %}
+{% macro identity(key, label) %}
+  <label for="{{ key }}" data-t>{{ label }}</label>
+  <input id="{{ key }}" name="{{ key }}" minlength="3" maxlength="32" required autocapitalize="none"
+         pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{2,31}" autocomplete="off" aria-describedby="format">
+  <p id="format" data-t>Use 3–32 letters or numbers. Hyphens and underscores are allowed after the first character.</p>
+{% endmacro %}
+{% macro new_password() %}
+  <label for="password" data-t>New password</label>
+  <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="128" required aria-describedby="length">
+  <p id="length" data-t>Use 14–128 characters.</p>
+  <label for="confirm" data-t>Repeat password</label>
+  <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="14" maxlength="128" required>
+{% endmacro %}
+{% macro history() %}
+  <section class="panel history">
+    <h2 data-t>Recent activity</h2>
+    {% for event in events %}
+    <div class="entry">
+      <span><strong>{{ event.actor }}</strong> · {{ event.action }} · <bdi>{{ event.target }}</bdi></span>
+      <time>{{ event.at }} UTC</time>
+    </div>
+    {% else %}<p data-t>No account changes yet.</p>{% endfor %}
+  </section>
+{% endmacro %}
+{% block content %}
+<main class="wrap console">
+  {% block console %}{% endblock %}
+</main>
+{% endblock %}

@@ -52,7 +52,7 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
         ...options, signal: request.signal, cache: "no-store", redirect: "error",
       });
       if (current !== request) return;
-      if (response.status === 401) {
+      if (response.status === 401 || response.status === 403) {
         stopped = true;
         setState("");
         unauthorized();

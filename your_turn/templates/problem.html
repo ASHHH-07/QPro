@@ -1,0 +1,9 @@
+{% extends "console.html" %}
+{% block title %}Request unavailable{% endblock %}
+{% block console %}
+  <section class="panel narrow">
+    <h1 data-t>Request unavailable</h1>
+    <p role="alert" class="error">{{ message }}</p>
+    <a class="activate" href="{{ url_for('main.index') }}" data-t>Return to QPro</a>
+  </section>
+{% endblock %}

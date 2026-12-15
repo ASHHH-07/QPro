@@ -1,0 +1,12 @@
+{% extends "console.html" %}
+{% block title %}Activate an invitation{% endblock %}
+{% block console %}
+  <form method="post" class="panel narrow">
+    {{ csrf() }}
+    <h1 data-t>Activate an invitation</h1>
+    <label for="invite" data-t>Setup code</label>
+    <input id="invite" name="invite" autocomplete="off" required dir="ltr" maxlength="64">
+    {{ new_password() }}
+    <button class="primary" data-t>Activate account</button>
+  </form>
+{% endblock %}

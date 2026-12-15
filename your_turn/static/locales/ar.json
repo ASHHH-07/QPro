@@ -115,5 +115,9 @@
   "Yes, reset": "نعم، أعد الترقيم",
   "Numbering reset.": "تمت إعادة الترقيم.",
   "Close all waiting and active tickets before resetting.": "أكمل خدمة جميع التذاكر المنتظرة والحالية قبل إعادة الترقيم.",
-  "Ticket numbering changed. Please confirm again.": "تغير ترقيم التذاكر. يرجى التأكيد مجددًا."
+  "Ticket numbering changed. Please confirm again.": "تغير ترقيم التذاكر. يرجى التأكيد مجددًا.",
+  "Organization code": "رمز المؤسسة",
+  "Activate an invitation": "تفعيل دعوة",
+  "Team": "الفريق",
+  "Account": "الحساب"
 }

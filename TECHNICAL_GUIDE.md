@@ -1,5 +1,7 @@
 # QPro technical instructions
 
+Read [Organization workspaces](WORKSPACES.md) before upgrading, managing accounts or provisioning another organization. The earlier demo steps below describe the original local queue.
+
 ## Stack
 
 Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** served by the same app. Use standard Web Push with `pywebpush` in Phase 3. This keeps the prototype in one web project. Start with a three-second refresh interval on active pages. Reserve background phone alerts for Web Push. [Flask quickstart](https://flask.palletsprojects.com/en/stable/quickstart/) · [Python SQLite documentation](https://docs.python.org/3/library/sqlite3.html) · [pywebpush](https://pypi.org/project/pywebpush/)
@@ -9,9 +11,14 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `/staff` | Staff session | Issue tickets, call next, and close active tickets. |
-| `/board` | Public | Display and announce active calls. |
+| `/platform` | Super Admin | Manage business metadata, invitations for unclaimed organizations and access status. |
+| `/activate` | Invitation holder | Set one account password using a one-time setup code. |
+| `/team` | Organization Admin | Manage own staff and replace the room display link. |
+| `/password` | Signed-in account | Change password and revoke all sessions for this account. |
+| `/display#<key>` and `GET /api/display` | Display link holder | Show only active calls for the authorized organization. |
+| `/board` | Legacy public display | Original single-organization setup only. |
 | `/ticket#<private-token>` | Link holder | Load one ticket and manage optional alerts. |
-| `GET /api/board` | Public | Return active public ticket numbers and counters only. |
+| `GET /api/board` | Legacy single-organization mode | Return active public ticket numbers and counters only. |
 | `GET /api/ticket` | Ticket token | Return that ticket's status, counter, and last update. |
 | `GET /api/staff/queue` | Staff session | Return waiting tickets and the active ticket at each counter. |
 | `POST /api/staff/tickets` | Staff session | Issue a ticket for a served `category` and return its number, category and private link. |
@@ -54,7 +61,7 @@ Run the sender alongside Flask from the same checkout in a second terminal.
 - The browser registers a service worker scoped to `/ticket` and requests permission only on a tap. GET accepts an optional `X-Subscription-ID` containing the SHA-256 hex digest of the current endpoint. PUT accepts the browser subscription JSON with an extra `language` field (`en`, `hi`, `ml`, `ta`, `kn`, `te`, `mr`, `bn`, `fr`, `de`, `es`, `pt`, `it` or `ar`). A language change uses `If-Match: *` to update an existing subscription only. DELETE takes JSON containing `endpoint`. Removing one ticket leaves other tickets on the same browser untouched.
 - The sender checks for jobs every second, including after restarts. It removes expired subscriptions using the earlier of browser expiry and ticket expiry. Only supported Google FCM, Mozilla and Apple Web Push URLs are accepted. Redirects are disabled. Provider responses 404 and 410 retire that subscription.
 - The sender claims a job before network I/O and makes one attempt with a five-second network timeout. Alerts expire 60 seconds after the call or sooner if the subscription expires. A crash after claiming or a provider failure can lose that alert. Closing or opting out cannot recall a notification already in flight. The board and live page continue independently.
-- Notifications contain the ticket number and counter in the chosen language. Tapping opens the public board. The manifest launches `/ticket` without credentials, so the visitor can paste their original private link in the installed app. The worker does not cache pages or store tokens. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
+- Notifications contain the ticket number and counter in the chosen language. Tapping a notification and launching the installed app both open `/ticket` without credentials, so the visitor can paste their original private link in the installed app. The worker does not cache pages or store tokens. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
 
 ## Local setup
 
@@ -67,7 +74,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m flask --app your_turn run
 ```
 
-Open `http://127.0.0.1:5000/staff` and `/board` in separate windows. The development username is `staff`. Use `Get-Content .\instance\staff-password.txt` to read the generated password locally. Set `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_SECRET_KEY` before starting Flask to override the local credentials. Do not share or commit them. Only loopback hosts are accepted by default.
+Open `http://127.0.0.1:5000/staff` and choose **Room display**. The development username is `staff`. Use `Get-Content .\instance\staff-password.txt` to read the generated password locally. Set `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_SECRET_KEY` before the first initialization to supply the local credentials. Do not share or commit them. Only loopback hosts are accepted by default.
 
 ## Phase 1 behavior
 
@@ -139,13 +146,13 @@ Get-Content .\instance\demo\url.txt
 Get-Content .\instance\demo\staff-password.txt
 ```
 
-Append `/staff` for reception or `/board` for the display. Sign in as `staff`. Issue fresh tickets using the current address and follow the [demo rehearsal](DEMO.md). Stop with Ctrl+C in the launch window or run the following command for a background demo.
+Append `/staff` for reception. Sign in as `staff` and select **Room display**. Issue fresh tickets using the current address and follow the [demo rehearsal](DEMO.md). Stop with Ctrl+C in the launch window or run the following command for a background demo.
 
 ```powershell
 .\.venv\Scripts\python.exe -m your_turn.demo --stop
 ```
 
-The launcher reserves `127.0.0.1:8808` before opening the tunnel. It removes `url.txt` on normal shutdown. The database, session key, VAPID key and staff password stay in the ignored `instance/demo/` directory. A new URL cannot reopen the old origin's browser subscription. Close outstanding demo calls before stopping and issue fresh tickets after a restart. If startup fails, inspect `instance/demo/tunnel.log` privately.
+The launcher reserves `127.0.0.1:8808` before opening the tunnel. It removes `url.txt` on normal shutdown. The databases, session key, VAPID key and initial passwords stay in the ignored `instance/demo/` directory. A new URL cannot reopen the old origin's browser subscription. Close outstanding demo calls before stopping and issue fresh tickets after a restart. If startup fails, inspect `instance/demo/tunnel.log` privately.
 
 ### Stable domain with Caddy
 
@@ -160,9 +167,11 @@ $env:YOUR_TURN_BIND = "0.0.0.0"
 
 Start `.\.venv\Scripts\python.exe -m your_turn.serve` in one terminal and `caddy run --config Caddyfile` in the other. Keep both services running. The [Caddyfile](Caddyfile) defaults to loopback unless you set the external bind address. The origin must have no trailing slash. The app accepts the configured HTTPS host and port only. Waitress trusts the scheme header from the same-machine proxy and ignores forwarded host overrides. Use the explicit HTTPS URL.
 
-The default data directory for this option is `instance/hosted/`. Protect that directory and back it up privately along with the proxy certificate storage. For managed credentials set `YOUR_TURN_SECRET_KEY`, `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_VAPID_KEY_FILE` in the application service environment. Otherwise the app generates local credentials in its data directory. Keep these values stable across restarts. Check `/api/board` and sign in at `/staff` before issuing tickets.
+The default data directory for this option is `instance/hosted/`. Protect that directory and back it up privately along with the proxy certificate storage. For managed credentials set `YOUR_TURN_SECRET_KEY`, `YOUR_TURN_STAFF_PASSWORD` and `YOUR_TURN_VAPID_KEY_FILE` in the application service environment. Otherwise the app generates local credentials in its data directory. Keep these values stable across restarts. Check `/login`, sign in at `/staff` and use **Room display** before issuing tickets.
 
 ## Verify locally
+
+Run `.\.venv\Scripts\python.exe -m tests.browser_organizations` for the multi-organization Chrome and HTTPS walkthrough. It provisions two temporary organizations and checks independent queues, private displays, staff revocation and suspension.
 
 Run the API, persistence and concurrency tests with the runtime requirements installed.
 

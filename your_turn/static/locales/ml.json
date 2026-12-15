@@ -115,5 +115,9 @@
   "Yes, reset": "അതെ, പുനഃക്രമീകരിക്കുക",
   "Numbering reset.": "നമ്പറുകൾ പുനഃക്രമീകരിച്ചു.",
   "Close all waiting and active tickets before resetting.": "ആദ്യം കാത്തിരിക്കുന്നതും നിലവിൽ സേവനം ലഭിക്കുന്നതുമായ എല്ലാ ടിക്കറ്റുകളും പൂർത്തിയാക്കുക.",
-  "Ticket numbering changed. Please confirm again.": "ടിക്കറ്റ് നമ്പർ മാറി. വീണ്ടും സ്ഥിരീകരിക്കുക."
+  "Ticket numbering changed. Please confirm again.": "ടിക്കറ്റ് നമ്പർ മാറി. വീണ്ടും സ്ഥിരീകരിക്കുക.",
+  "Organization code": "സ്ഥാപന കോഡ്",
+  "Activate an invitation": "ക്ഷണം സജീവമാക്കുക",
+  "Team": "ടീം",
+  "Account": "അക്കൗണ്ട്"
 }

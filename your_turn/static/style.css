@@ -352,3 +352,33 @@ dialog { max-height: 92dvh; overflow-y: auto; }
   dialog::backdrop { background: transparent; }
   .stub { color: black; background: white; border: none; padding: 10px; }
 }
+
+/* Organization administration */
+.activate { color: var(--green); margin-top: 20px; }
+.success { padding: 14px 5%; background: var(--mint); color: var(--green); text-align: center; }
+.console { padding: 46px 0; overflow-wrap: anywhere; }
+.console .panel { padding: clamp(18px, 3vw, 32px); margin-top: 24px; }
+.console .narrow { max-width: 510px; margin-inline: auto; }
+.console .narrow h1 { font-size: 1.85rem; }
+.console .narrow button { width: 100%; }
+.console button { margin-top: 18px; }
+.console .buttons { flex-wrap: wrap; }
+.console .buttons select { flex: 1 1 130px; }
+.console .buttons:has(select) button { margin-top: 0; }
+.console .danger { color: #982f20; border-color: #d7aaa2; }
+.console .danger:hover { background: #fff1ec; }
+.console summary { color: var(--green); font-weight: 600; padding: 12px 0; cursor: pointer; }
+.console form p, .history { font-size: .91rem; }
+.console form p { margin-top: 12px; }
+.console dt { margin-top: 16px; color: var(--muted); }
+.console dd { margin: 0; font-weight: 600; }
+.console .row { flex-wrap: wrap; }
+.workspace, .console .eyebrow { text-transform: none; letter-spacing: .04em; overflow-wrap: anywhere; }
+.admin-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; align-items: start; }
+.entry { padding-top: 18px; border-top: 1px solid var(--line); margin-top: 18px; }
+.entry time { color: var(--muted); }
+.history .entry { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+@media (max-width: 820px) {
+  .admin-grid { display: block; }
+  .console { padding: 28px 0; }
+}

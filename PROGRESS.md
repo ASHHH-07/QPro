@@ -1,6 +1,19 @@
 # QPro progress
 
+**Multi-organization review** — 15 December 2026. See [workspace setup and verification](WORKSPACES.md). The new branch runs locally and is awaiting review before merge.
+
 **Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).
+
+## Organization workspaces on 15 December 2026
+
+- [x] Created `feature/organization-workspaces` and preserved the pending daily reset work separately.
+- [x] Separate business administration, organization membership and queue access.
+- [x] Protect room displays, private ticket links and notification delivery across organizations.
+- [x] Verify migration, access controls, browser workflows and local review setup.
+- [x] All 42 backend tests passed. Two test organizations issued Ticket 1 independently. Chrome verified setup, revocation, suspension, mobile layouts, accessibility, multilingual calls and simulated Web Push. The local HTTPS proxy and restart rehearsal passed.
+- [x] A repeat HTTPS rehearsal exposed an early click before the desk connected. The desk now shows actions as unavailable until the first live update. Retested startup and restart, and confirmed the issue action becomes available on the running desk.
+- [x] Verified the local backup against all eight tickets, eight calls, both counters, numbering and push tables. Checked all three roles on the loopback server. No test organizations or tickets were added to the local queue.
+- [ ] Review and merge the branch. Before public use, verify hosting permissions, encrypted backup recovery, account recovery and production capacity. Physical phone alerts were not retested on this branch.
 
 ## Daily ticket numbering on 14 December 2026
 

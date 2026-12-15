@@ -115,5 +115,9 @@
   "Yes, reset": "అవును, రీసెట్ చేయండి",
   "Numbering reset.": "నంబర్లు రీసెట్ అయ్యాయి.",
   "Close all waiting and active tickets before resetting.": "రీసెట్ చేసే ముందు వేచి ఉన్న, సేవలో ఉన్న అన్ని టికెట్లను పూర్తి చేయండి.",
-  "Ticket numbering changed. Please confirm again.": "టికెట్ నంబర్లు మారాయి. మళ్లీ నిర్ధారించండి."
+  "Ticket numbering changed. Please confirm again.": "టికెట్ నంబర్లు మారాయి. మళ్లీ నిర్ధారించండి.",
+  "Organization code": "సంస్థ కోడ్",
+  "Activate an invitation": "ఆహ్వానాన్ని సక్రియం చేయండి",
+  "Team": "బృందం",
+  "Account": "ఖాతా"
 }

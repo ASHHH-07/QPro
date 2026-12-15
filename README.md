@@ -4,6 +4,12 @@ QPro helps people take a number and find the right counter when called. Each ser
 
 Android notifications passed both the USB test and the public HTTPS retest. The two-ticket browser rehearsal also passed. See the [progress tracker](PROGRESS.md) for the remaining operator check and device details.
 
+## Manage organizations
+
+See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages organizations and plan labels. Each organization has an independent desk, team, display link and ticket sequence. Existing accounts use the organization code `local`.
+
+Open **Room display** from the signed-in desk. The old public board stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
+
 ## Run the public demo
 
 The temporary Cloudflare demo uses its own queue, password and notification sender. From PowerShell in the project folder, check the current address and password privately.
@@ -15,7 +21,7 @@ Get-Content .\instance\demo\staff-password.txt
 
 If the demo is stopped, follow the [launch instructions](TECHNICAL_GUIDE.md#temporary-cloudflare-demo). Each launch creates a new address. Keep this computer awake and online.
 
-1. Open the address with `/staff` appended and sign in as `staff`. Open `/board` on the room screen and enable sound.
+1. Open the address with `/staff` appended and sign in as `staff`. Use **Room display** from the desk on the room screen and enable sound.
 2. Disconnect the phone from USB. Issue a new ticket, scan its QR code and allow notifications. Switch to another app and call the ticket at Counter 2. Check the ticket number and counter on the phone and board.
 3. Follow the [two-visitor rehearsal](DEMO.md) with a second operator. When finished, close the tickets, sign out and stop the public link.
 
@@ -73,13 +79,13 @@ For notifications, keep a second PowerShell window running in the same folder. T
 .\.venv\Scripts\python.exe -m flask --app your_turn send-alerts
 ```
 
-1. Open the [staff desk](http://127.0.0.1:5000/staff) and sign in as `staff` with the generated password. Open [Room display](http://127.0.0.1:5000/board) in a separate visible window. Choose the room language and select **Enable sound**.
+1. Open the [staff desk](http://127.0.0.1:5000/staff) and sign in as `staff` with the generated password. Use **Room display** to open a separate visible window. Choose the room language and select **Enable sound**.
 2. Select **Issue ticket**. Copy the private link into a new tab before selecting **Done**. The link and QR code appear only at issue time. **Print ticket** prints the public number and directions. Issue a second fictional ticket the same way.
 3. On the first waiting ticket, select **Notify me when it's my turn** and allow notifications. Switch to another app once the page confirms alerts are on. **Turn off alerts** cancels just this ticket on this device.
 4. Select **Call next** at Counter 2. The room display should show and announce the first ticket. Check the notification for the ticket number and **Go to Counter 2**. The second ticket stays **Waiting**. Switch back to a hidden page to fetch the latest status immediately.
 5. Select **Mute sound** to follow calls visually. Select **Close ticket** at Counter 2. The call disappears from the board and the personal page shows **Closed**. Stop both processes with Ctrl+C and restart them to resume the same queue.
 
-The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, copy the link and use Safari’s **Share → Add to Home Screen**. Open QPro and paste the link. Keep the ignored `instance/` folder private. It holds the SQLite database, generated password, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
+The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, copy the link and use Safari’s **Share → Add to Home Screen**. Open QPro and paste the link. Keep the ignored `instance/` folder private. It holds the organization directory, queue databases, initial passwords, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
 
 ## The problem
 

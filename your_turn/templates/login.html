@@ -4,16 +4,19 @@
 <main class="login panel">
   <img class="scene" src="{{ url_for('static', filename='reception.svg') }}" alt="">
   <form method="post">
-    <p class="eyebrow" data-t>Clinic reception</p>
+    <p class="eyebrow">QPro</p>
     <h1 data-t>Staff sign-in</h1>
     <p data-t>Sign in to manage the waiting list and counters.</p>
     {% if error %}<p class="error" role="alert" data-t>{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label for="organization" data-t>Organization code</label>
+    <input id="organization" name="organization" placeholder="local" maxlength="32" autocapitalize="none" spellcheck="false" autocomplete="organization">
     <label for="username" data-t>Username</label>
     <input id="username" name="username" autocomplete="username" required>
     <label for="password" data-t>Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
     <button class="primary"><span data-t>Sign in</span> {{ icon('arrow') }}</button>
+    <a class="activate" href="{{ url_for('accounts.activate') }}" data-t>Activate an invitation</a>
   </form>
 </main>
 {% endblock %}

@@ -31,9 +31,29 @@ export function setupBoard(board) {
     }));
     board.querySelector(".empty").hidden = calls.length !== 0;
     for (const call of calls) {
-      if (!active.has(call.number)) speak(call);
+      if (!initial && !active.has(call.number)) speak(call);
     }
   }
 
-  watch(board.dataset.board, { render });
+  let initial = board.hasAttribute("data-private");
+  const key = location.hash.slice(1);
+  function unavailable() {
+    rows.replaceChildren();
+    board.querySelector(".empty").hidden = true;
+    board.querySelector(".eyebrow").textContent = "";
+    const heading = board.querySelector("h1");
+    heading.removeAttribute("data-t");
+    heading.textContent = "Display unavailable";
+  }
+  if (initial && !/^(?:local|[0-9a-f]{32})\.[0-9a-f]{64}$/.test(key)) return unavailable();
+  window.addEventListener("hashchange", () => location.reload());
+  watch(board.dataset.board, {
+    options: initial ? { credentials: "omit", headers: { Authorization: "Bearer " + key } } : {},
+    unauthorized: unavailable,
+    render(data, headers) {
+      if (data.organization) board.querySelector(".eyebrow").textContent = data.organization;
+      render(data, headers);
+      initial = false;
+    },
+  });
 }

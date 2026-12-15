@@ -115,5 +115,9 @@
   "Yes, reset": "হ্যাঁ, রিসেট করুন",
   "Numbering reset.": "নম্বর রিসেট হয়েছে।",
   "Close all waiting and active tickets before resetting.": "রিসেট করার আগে অপেক্ষমাণ ও সক্রিয় সব টিকিটের কাজ শেষ করুন।",
-  "Ticket numbering changed. Please confirm again.": "টিকিট নম্বর বদলেছে। আবার নিশ্চিত করুন।"
+  "Ticket numbering changed. Please confirm again.": "টিকিট নম্বর বদলেছে। আবার নিশ্চিত করুন।",
+  "Organization code": "প্রতিষ্ঠানের কোড",
+  "Activate an invitation": "আমন্ত্রণ সক্রিয় করুন",
+  "Team": "দল",
+  "Account": "অ্যাকাউন্ট"
 }

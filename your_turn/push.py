@@ -13,12 +13,13 @@ import click
 import requests
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from flask import abort, current_app
+from flask import abort, current_app, g
 from flask.cli import with_appcontext
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 
-from .db import QueueConflict, get_db, token_hash
+from . import directory
+from .db import QueueConflict, connect_queue, get_db, token_hash
 
 ALERT_SECONDS = 60
 # Accept only provider subscription URLs, with no alternate port or URL authority.
@@ -230,13 +231,30 @@ def send_alerts():
     process_alerts(Event())
 
 
+def send_round(stop):
+    # One job per organization per pass. Claim and provider cleanup must use
+    # the same database, even when subscription IDs collide across queues.
+    sent = False
+    for org in directory.active_queues():
+        if stop.is_set():
+            break
+        try:
+            with current_app.app_context():
+                g.db = connect_queue(directory.queue_path(org), expected=org)
+                alert = take_alert()
+                if alert:
+                    deliver(alert)
+                    sent = True
+        except sqlite3.Error:
+            current_app.logger.warning("An organization alert queue is unavailable.")
+    return sent
+
+
 def process_alerts(stop):
     while not stop.is_set():
         try:
-            alert = take_alert()
-            if alert:
-                deliver(alert)
+            if send_round(stop):
                 continue
-        except sqlite3.OperationalError:
-            current_app.logger.warning("Push queue unavailable. Check init-db.")
+        except sqlite3.Error:
+            current_app.logger.warning("Push directory unavailable. Check init-db.")
         stop.wait(1)

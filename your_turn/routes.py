@@ -1,4 +1,3 @@
-import re
 import secrets
 import sqlite3
 
@@ -7,6 +6,7 @@ from flask import (
     Blueprint,
     abort,
     current_app,
+    g,
     redirect,
     render_template,
     request,
@@ -15,27 +15,37 @@ from flask import (
 )
 from werkzeug.exceptions import HTTPException
 
-from . import db, push
+from . import accounts, db, directory, push
 
 bp = Blueprint("main", __name__)
 
 
-@bp.before_request
-def protect_staff():
-    protected = request.path.startswith("/api/staff/") or request.endpoint in (
-        "main.staff",
-        "main.logout",
-    )
-    if protected and not session.get("staff"):
-        if request.endpoint == "main.staff":
-            return redirect(url_for(".login"))
-        abort(401, "Please sign in again.")
+@bp.before_app_request
+def protect_sessions():
+    if request.endpoint in (None, "static"):
+        return
+    g.actor = directory.actor()
+    if request.blueprint == "main":
+        public = {"main.index", "main.login", "main.board", "main.board_data",
+                  "main.display", "main.display_data", "main.ticket", "main.ticket_data",
+                  "main.ticket_push", "main.ticket_worker"}
+        if request.endpoint not in public:
+            if not g.actor:
+                if request.endpoint == "main.staff":
+                    return redirect(url_for(".login"))
+                abort(401, "Please sign in again.")
+            if request.endpoint != "main.logout":
+                if g.actor["role"] not in ("admin", "staff"):
+                    abort(403)
+                directory.bind(g.actor["org"])
+                # A different organization may have signed in from a second tab.
+                tab = request.headers.get("X-Desk-Session")
+                if tab is not None and tab != session.get("csrf"):
+                    abort(401)
     if request.method == "POST":
         expected = session.get("csrf")
         supplied = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
-        if not expected or not secrets.compare_digest(
-            expected.encode(), supplied.encode()
-        ):
+        if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
             abort(403, "Session changed. Refresh the page and try again.")
 
 
@@ -61,6 +71,8 @@ def http_error(error):
         response.data = current_app.json.dumps({"error": error.description})
         response.content_type = "application/json"
         return response
+    if request.blueprint == "accounts":
+        return render_template("problem.html", message=error.description), error.code
     return error
 
 
@@ -69,7 +81,7 @@ def queue_conflict(error):
     return {"error": str(error)}, 409
 
 
-@bp.errorhandler(sqlite3.OperationalError)
+@bp.app_errorhandler(sqlite3.OperationalError)
 def database_unavailable(error):
     current_app.logger.error("Queue database unavailable: %s", error)
     abort_message = "Queue unavailable. Refresh before trying again."
@@ -80,45 +92,53 @@ def database_unavailable(error):
 
 @bp.get("/")
 def index():
-    return redirect(url_for(".staff"))
+    return redirect(accounts.home() if g.actor else url_for(".login"))
 
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    if session.get("staff"):
-        return redirect(url_for(".staff"))
+    if g.actor:
+        return redirect(accounts.home())
     if request.method == "POST":
-        password = request.form.get("password", "").encode()
-        if (
-            secrets.compare_digest(
-                password, current_app.config["STAFF_PASSWORD"].encode()
-            )
-            and request.form.get("username") == "staff"
-        ):
-            session.clear()
-            session.update(staff=True, csrf=secrets.token_urlsafe())
-            return redirect(url_for(".staff"), 303)
-        return render_template(
-            "login.html", error="Incorrect username or password."
-        ), 401
+        code = request.form.get("organization", "").strip().lower() or directory.LOCAL
+        username = request.form.get("username", "").strip().lower()
+        if directory.authenticate(code, username, request.form.get("password", "")):
+            g.actor = directory.actor()
+            return redirect(accounts.home(), 303)
+        return render_template("login.html", error="Incorrect username or password."), 401
     session.setdefault("csrf", secrets.token_urlsafe())
     return render_template("login.html")
 
 
 @bp.post("/logout")
 def logout():
-    session.clear()
+    directory.logout()
     return redirect(url_for(".login"), 303)
 
 
 @bp.get("/staff")
 def staff():
-    return render_template("staff.html", **db.queue())
+    org = g.actor["org"]
+    display = org + "." + directory.display_token(org, g.actor["display_version"])
+    return render_template("staff.html", display_link=url_for(".display", _anchor=display), **db.queue())
 
 
 @bp.get("/board")
 def board():
+    directory.public_board()
     return render_template("board.html", **db.board())
+
+
+@bp.get("/display")
+def display():
+    return render_template("board.html", private=True, calls=[], series=0)
+
+
+@bp.get("/api/display")
+def display_data():
+    name = directory.bind_display()
+    snapshot = db.board()
+    return {"calls": snapshot["calls"], "organization": name}, {"X-Ticket-Series": str(snapshot["series"])}
 
 
 @bp.get("/ticket")
@@ -133,30 +153,25 @@ def ticket_worker():
 
 @bp.get("/api/board")
 def board_data():
+    directory.public_board()
     snapshot = db.board()
     return {"calls": snapshot["calls"]}, {"X-Ticket-Series": str(snapshot["series"])}
 
 
-def ticket_token():
-    match = re.fullmatch(
-        r"Bearer ([A-Za-z0-9_-]{43})", request.headers.get("Authorization", "")
-    )
-    if not match:
-        abort(401, "Invalid ticket link.")
-    return match[1]
-
-
 @bp.get("/api/ticket")
 def ticket_data():
-    row = db.find_ticket(ticket_token())
+    token, name = directory.bind_ticket()
+    row = db.find_ticket(token)
     if row is None:
         abort(401, "This ticket link is invalid or expired. Please ask reception for help.")
+    if name:
+        row["organization"] = name
     return row
 
 
 @bp.route("/api/ticket/push", methods=["GET", "PUT", "DELETE"])
 def ticket_push():
-    token = ticket_token()
+    token, _ = directory.bind_ticket()
     if request.method in ("GET", "HEAD"):
         return push.settings(token, request.headers.get("X-Subscription-ID"))
     body = request.get_json(silent=True)
@@ -187,6 +202,8 @@ def reset_numbering():
 def issue():
     category = staff_data().get("category")
     number, token = db.issue(category)
+    if g.actor["org"] != directory.LOCAL:
+        token = g.actor["org"] + "." + token
     origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
     link = origin + url_for(".ticket", _anchor=token)
     # Keep the bearer link inside the no-store response. No QR service or URL logs.

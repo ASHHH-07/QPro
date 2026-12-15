@@ -1,0 +1,60 @@
+{% extends "console.html" %}
+{% block title %}Organizations{% endblock %}
+{% block console %}
+  <p class="eyebrow" data-t>Super Admin</p>
+  <h1 data-t>Organizations</h1>
+  <p data-t>Manage access and plans. Each organization controls its own team and queue.</p>
+  <div class="admin-grid">
+    <section class="panel">
+      <h2 data-t>New organization</h2>
+      <form method="post">
+        {{ csrf() }}
+        <label for="name" data-t>Organization name</label>
+        <input id="name" name="name" maxlength="32" dir="auto" required>
+        {{ identity("code", "Organization code") }}
+        <p data-t>The first new organization retires the old public board. Use Room display from the desk.</p>
+        <button class="primary" data-t>Create organization</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2><span data-t>Directory</span> <span class="count">{{ organizations|length }}</span></h2>
+      {% for org in organizations %}
+      <article class="entry">
+        <div class="row">
+          <h3><bdi>{{ org.name }}</bdi></h3>
+          <span class="badge {{ 'free' if org.active and not org.pending else 'busy' }}" data-t>{{ 'Suspended' if not org.active else 'Invited' if org.pending else 'Active' }}</span>
+        </div>
+        <p>{{ org.code }} · {{ org.plan }}</p>
+        <details>
+          <summary><span data-t>Manage</span> {{ org.code }}</summary>
+          {% set path = url_for('.organization', slug=org.code) %}
+          <form method="post" action="{{ path }}">
+            {{ csrf() }}
+            <label for="plan-{{ org.code }}" data-t>Plan</label>
+            <div class="buttons">
+              <select class="category-select" name="plan" id="plan-{{ org.code }}">
+                {% for plan in plans %}<option {% if plan==org.plan %}selected{% endif %}>{{ plan }}</option>{% endfor %}
+              </select>
+              <button name="action" value="plan" data-t>Save plan</button>
+            </div>
+          </form>
+          {% if org.pending and org.active %}
+          <form method="post" action="{{ path }}">
+            {{ csrf() }}
+            <button name="action" value="invite" data-t>Replace setup code</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ path }}">
+            {{ csrf() }}
+            {% if org.active %}<p data-t>Suspension ends sessions and invalidates invitations and display links. Queue data is preserved.</p>{% endif %}
+            <label for="confirm-{{ org.code }}"><span data-t>Type the organization code to confirm</span> · {{ org.code }}</label>
+            <input name="confirm" id="confirm-{{ org.code }}" required autocomplete="off">
+            <button class="{{ 'danger' if org.active else 'primary' }}" name="action" value="{{ 'suspend' if org.active else 'resume' }}" data-t>{{ 'Suspend access' if org.active else 'Resume access' }}</button>
+          </form>
+        </details>
+      </article>
+      {% endfor %}
+    </section>
+  </div>
+  {{ history() }}
+{% endblock %}

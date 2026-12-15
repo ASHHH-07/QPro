@@ -1,3 +1,9 @@
+-- Reject a misplaced backup even if the file has the expected name.
+CREATE TABLE IF NOT EXISTS queue_identity (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    organization TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS counters (
     id INTEGER PRIMARY KEY,
     -- A retired counter keeps its ID for call history and releases its number.

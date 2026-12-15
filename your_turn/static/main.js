@@ -6,6 +6,7 @@ import { setupAlerts } from "./alerts.js";
 
 function setupTicket(page) {
   const token = location.hash.slice(1);
+  const ticketKey = /^(?:[0-9a-f]{32}\.)?[\w-]{43}$/;
   const alerts = setupAlerts(token);
   let ticket;
   const heading = page.querySelector("#ticket-number");
@@ -18,6 +19,9 @@ function setupTicket(page) {
     const status = update.querySelector("#status");
     const message = update.querySelector("#message");
     heading.textContent = ticket ? t("Ticket") + " " + ticket.number : t("Your ticket");
+    const org = page.querySelector("#ticket-organization");
+    org.hidden = !ticket?.organization;
+    org.textContent = ticket?.organization || "";
     page.querySelector("#ticket-category").textContent = ticket ? categoryLabel(ticket.category) : "";
     update.querySelector("#spoken-number").textContent = ticket ? heading.textContent + ". " : "";
     page.dataset.state = ticket?.status ?? "";
@@ -63,7 +67,7 @@ function setupTicket(page) {
       event.preventDefault();
       const link = input.value.trim();
       const prefix = location.origin + "/ticket#";
-      if (link.startsWith(prefix) && /^[\w-]{43}$/.test(link.slice(prefix.length))) {
+      if (link.startsWith(prefix) && ticketKey.test(link.slice(prefix.length))) {
         input.value = "";
         location.replace(link);
       } else {
@@ -72,7 +76,7 @@ function setupTicket(page) {
       }
     });
   }
-  if (!/^[\w-]{43}$/.test(token)) return invalid();
+  if (!ticketKey.test(token)) return invalid();
   display();
   watch(page.dataset.ticket, {
     options: { headers: { Authorization: `Bearer ${token}` }, credentials: "omit" },
@@ -92,3 +96,17 @@ const page = document.querySelector("main");
 if (page.hasAttribute("data-ticket")) setupTicket(page);
 if (page.hasAttribute("data-board")) setupBoard(page);
 if (page.hasAttribute("data-queue")) setupDesk(page);
+
+const copyInvite = document.querySelector("#copy-invite");
+copyInvite?.addEventListener("click", async () => {
+  const input = document.querySelector("#invite");
+  const result = document.querySelector("#copied");
+  try {
+    await navigator.clipboard.writeText(input.value);
+    result.textContent = t("Setup code copied.");
+  } catch {
+    input.focus();
+    input.select();
+    result.textContent = t("Copy the selected code.");
+  }
+});

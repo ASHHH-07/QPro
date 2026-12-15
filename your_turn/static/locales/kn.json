@@ -115,5 +115,9 @@
   "Yes, reset": "ಹೌದು, ಮರುಹೊಂದಿಸಿ",
   "Numbering reset.": "ಸಂಖ್ಯೆಗಳನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ.",
   "Close all waiting and active tickets before resetting.": "ಮರುಹೊಂದಿಸುವ ಮೊದಲು ಕಾಯುತ್ತಿರುವ ಮತ್ತು ಸಕ್ರಿಯವಾಗಿರುವ ಎಲ್ಲಾ ಟಿಕೆಟ್‌ಗಳ ಸೇವೆ ಮುಗಿಸಿ.",
-  "Ticket numbering changed. Please confirm again.": "ಟಿಕೆಟ್ ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ. ಮತ್ತೊಮ್ಮೆ ಖಚಿತಪಡಿಸಿ."
+  "Ticket numbering changed. Please confirm again.": "ಟಿಕೆಟ್ ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ. ಮತ್ತೊಮ್ಮೆ ಖಚಿತಪಡಿಸಿ.",
+  "Organization code": "ಸಂಸ್ಥೆಯ ಕೋಡ್",
+  "Activate an invitation": "ಆಹ್ವಾನವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ",
+  "Team": "ತಂಡ",
+  "Account": "ಖಾತೆ"
 }

@@ -115,5 +115,9 @@
   "Yes, reset": "ஆம், மீட்டமை",
   "Numbering reset.": "எண்கள் மீட்டமைக்கப்பட்டன.",
   "Close all waiting and active tickets before resetting.": "மீட்டமைக்கும் முன் காத்திருக்கும் மற்றும் செயலில் உள்ள அனைத்து டிக்கெட்டுகளையும் முடிக்கவும்.",
-  "Ticket numbering changed. Please confirm again.": "டிக்கெட் எண் மாறிவிட்டது. மீண்டும் உறுதிப்படுத்தவும்."
+  "Ticket numbering changed. Please confirm again.": "டிக்கெட் எண் மாறிவிட்டது. மீண்டும் உறுதிப்படுத்தவும்.",
+  "Organization code": "நிறுவனக் குறியீடு",
+  "Activate an invitation": "அழைப்பைச் செயல்படுத்தவும்",
+  "Team": "குழு",
+  "Account": "கணக்கு"
 }

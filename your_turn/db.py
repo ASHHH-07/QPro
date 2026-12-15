@@ -6,15 +6,38 @@ import time
 import unicodedata
 
 import click
-from flask import current_app, g
+from flask import current_app, g, has_request_context
 from flask.cli import with_appcontext
+
+
+def connect_queue(path, *, create=False, expected=None):
+    # Opening a missing workspace must fail rather than silently replacing it.
+    target = path if create else path.resolve().as_uri() + "?mode=rw"
+    connection = sqlite3.connect(target, timeout=5, uri=not create)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    if expected is not None:
+        try:
+            verify_identity(connection, expected)
+        except sqlite3.Error:
+            connection.close()
+            raise
+    return connection
+
+
+def verify_identity(connection, expected):
+    identity = connection.execute("SELECT organization FROM queue_identity WHERE id=1").fetchone()
+    if not identity or identity[0] != expected:
+        raise sqlite3.OperationalError("Workspace database identity mismatch.")
 
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"], timeout=5)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        if has_request_context():
+            # No fallback to the original queue on an unbound HTTP request.
+            g.db = connect_queue(g.queue_path, expected=g.queue_org)
+        else:
+            g.db = connect_queue(current_app.config["DATABASE"], create=True)
     return g.db
 
 
@@ -24,7 +47,35 @@ def close_db(error=None):
 
 
 def ensure_schema():
-    db = get_db()
+    from . import directory
+
+    queue = get_db()
+    linked = queue.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='queue_identity'"
+    ).fetchone()
+    if linked:
+        verify_identity(queue, directory.LOCAL)
+    migrate_queue(queue)
+    directory.initialize(allow_bootstrap=not linked)
+    with queue:
+        queue.execute("INSERT OR IGNORE INTO queue_identity VALUES (1, ?)", (directory.LOCAL,))
+
+
+def prepare_queue(path, org, *, create=False):
+    if create:
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        path.touch(mode=0o600, exist_ok=False)
+    connection = connect_queue(path, expected=None if create else org)
+    try:
+        migrate_queue(connection)
+        if create:
+            with connection:
+                connection.execute("INSERT INTO queue_identity VALUES (1, ?)", (org,))
+    finally:
+        connection.close()
+
+
+def migrate_queue(db):
     # Upgrade both the two- and eight-language schemas. Rename both sides
     # of the foreign key so pending deliveries survive the migration.
     version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -98,8 +149,7 @@ def _apply_schema(db, migrate, rebuild, upgrade_push):
 def init_db():
     """Create missing tables and counters without clearing the queue."""
     ensure_schema()
-    click.echo("Queue ready. Sign in as staff with your configured password.")
-    click.echo("The default local password is in instance/staff-password.txt.")
+    click.echo("Queue and organization directory ready. See WORKSPACES.md for sign-in details.")
 
 
 class QueueConflict(Exception):

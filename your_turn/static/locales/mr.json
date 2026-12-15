@@ -115,5 +115,9 @@
   "Yes, reset": "होय, रीसेट करा",
   "Numbering reset.": "क्रमांक रीसेट झाले.",
   "Close all waiting and active tickets before resetting.": "रीसेट करण्यापूर्वी प्रतीक्षेतील व सक्रिय तिकिटांचे काम पूर्ण करा.",
-  "Ticket numbering changed. Please confirm again.": "तिकीट क्रमांक बदलले आहेत. कृपया पुन्हा पुष्टी करा."
+  "Ticket numbering changed. Please confirm again.": "तिकीट क्रमांक बदलले आहेत. कृपया पुन्हा पुष्टी करा.",
+  "Organization code": "संस्थेचा कोड",
+  "Activate an invitation": "आमंत्रण सक्रिय करा",
+  "Team": "टीम",
+  "Account": "खाते"
 }

@@ -115,5 +115,9 @@
   "Yes, reset": "Sim, reiniciar",
   "Numbering reset.": "Numeração reiniciada.",
   "Close all waiting and active tickets before resetting.": "Conclua todas as senhas em espera e em atendimento antes de reiniciar.",
-  "Ticket numbering changed. Please confirm again.": "A numeração mudou. Confirme novamente."
+  "Ticket numbering changed. Please confirm again.": "A numeração mudou. Confirme novamente.",
+  "Organization code": "Código da organização",
+  "Activate an invitation": "Ativar convite",
+  "Team": "Equipe",
+  "Account": "Conta"
 }

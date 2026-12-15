@@ -12,10 +12,10 @@ from itertools import pairwise
 from pathlib import Path
 
 import zxingcpp
+from cryptography.hazmat.primitives import serialization
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 from werkzeug.serving import generate_adhoc_ssl_pair, make_server
-from cryptography.hazmat.primitives import serialization
 
 from your_turn import create_app
 
@@ -249,14 +249,15 @@ def temporary_https(directory):
     return (str(certificate), str(private)), ["--ignore-certificate-errors-spki-list=" + pin]
 
 
-def run_browser_check(check, *, https=False):
+def run_browser_check(check, *, https=False, platform=False):
     with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
         password = secrets.token_urlsafe()
         app = create_app(
             {
                 "DATABASE": Path(directory) / "smoke.sqlite3",
                 "SECRET_KEY": secrets.token_hex(),
-                "STAFF_PASSWORD": password,
+                "STAFF_PASSWORD": secrets.token_urlsafe() if platform else password,
+                "SUPER_ADMIN_PASSWORD": password if platform else secrets.token_urlsafe(),
             }
         )
         result = app.test_cli_runner().invoke(args=["init-db"])

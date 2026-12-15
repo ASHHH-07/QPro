@@ -8,5 +8,5 @@ self.addEventListener("push", event => {
 // No private link in the notification, browser storage or worker cache.
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow("/board"));
+  event.waitUntil(self.clients.openWindow("/ticket"));
 });

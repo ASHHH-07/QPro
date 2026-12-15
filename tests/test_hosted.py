@@ -9,7 +9,6 @@ from unittest.mock import patch
 from your_turn import db
 from your_turn.serve import hosted_app
 
-
 ORIGIN = "https://queue.example.org"
 
 
@@ -20,6 +19,8 @@ class HostedTests(unittest.TestCase):
         self.directory = Path(temp.name) / "private"
         clean = patch.dict(os.environ, {
             "YOUR_TURN_STAFF_PASSWORD": "",
+            "YOUR_TURN_SUPER_ADMIN_PASSWORD": "",
+            "YOUR_TURN_LOCAL_ADMIN_PASSWORD": "",
             "YOUR_TURN_SECRET_KEY": "",
             "YOUR_TURN_VAPID_KEY_FILE": "",
             "YOUR_TURN_DEMO_HOST": "192.168.1.10",
@@ -62,7 +63,8 @@ class HostedTests(unittest.TestCase):
         for path in ("/api/staff/tickets", "/api/staff/tickets/1/close",
                      "/api/staff/counters/1/call-next"):
             self.assertEqual(client.post(path, base_url=ORIGIN).status_code, 401)
-        for name in ("staff-password.txt", "vapid.pem", "queue.sqlite3", "secret-key"):
+        for name in ("staff-password.txt", "vapid.pem", "queue.sqlite3", "secret-key",
+                     "local-admin-password.txt", "super-admin-password.txt", "queue.directory.sqlite3"):
             self.assertTrue((self.directory / name).is_file())
             self.assertEqual(client.get("/" + name, base_url=ORIGIN).status_code, 404)
         self.assertNotIn(token, client.get("/board", base_url=ORIGIN).text)
@@ -71,6 +73,8 @@ class HostedTests(unittest.TestCase):
         directory = self.directory / "configured"
         with patch.dict(os.environ, {
             "YOUR_TURN_STAFF_PASSWORD": "temporary-test-password",
+            "YOUR_TURN_SUPER_ADMIN_PASSWORD": "temporary-platform-password",
+            "YOUR_TURN_LOCAL_ADMIN_PASSWORD": "temporary-local-password",
             "YOUR_TURN_SECRET_KEY": "temporary-test-key",
             "YOUR_TURN_VAPID_KEY_FILE": str(self.directory / "vapid.pem"),
         }):
@@ -78,4 +82,5 @@ class HostedTests(unittest.TestCase):
         self.assertEqual(app.config["STAFF_PASSWORD"], "temporary-test-password")
         self.assertEqual(app.config["SECRET_KEY"], "temporary-test-key")
         self.assertEqual(app.config["VAPID_PUBLIC_KEY"], self.app.config["VAPID_PUBLIC_KEY"])
-        self.assertEqual([f.name for f in directory.iterdir()], ["queue.sqlite3"])
+        self.assertCountEqual([f.name for f in directory.iterdir()],
+                              ["queue.sqlite3", "queue.directory.sqlite3"])

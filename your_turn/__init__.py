@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Flask, abort, request
 
-from . import db, push, routes
+from . import accounts, db, directory, push, routes
 
 
 def local_secret(directory, name):
@@ -64,6 +64,8 @@ def create_app(test_config=None, *, data_dir=None, public_origin=None):
         DATABASE=instance / "queue.sqlite3",
         SECRET_KEY=os.environ.get("YOUR_TURN_SECRET_KEY"),
         STAFF_PASSWORD=os.environ.get("YOUR_TURN_STAFF_PASSWORD"),
+        SUPER_ADMIN_PASSWORD=os.environ.get("YOUR_TURN_SUPER_ADMIN_PASSWORD"),
+        LOCAL_ADMIN_PASSWORD=os.environ.get("YOUR_TURN_LOCAL_ADMIN_PASSWORD"),
         TICKET_LIFETIME=24 * 60 * 60,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_NAME="your_turn_session",
@@ -94,8 +96,10 @@ def create_app(test_config=None, *, data_dir=None, public_origin=None):
         app.config["STAFF_PASSWORD"] = local_secret(instance, "staff-password.txt")
 
     app.teardown_appcontext(db.close_db)
+    app.teardown_appcontext(directory.close_directory)
     push.configure(app)
     app.cli.add_command(db.init_db)
     app.cli.add_command(push.send_alerts)
     app.register_blueprint(routes.bp)
+    app.register_blueprint(accounts.bp)
     return app

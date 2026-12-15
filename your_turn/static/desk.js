@@ -228,9 +228,25 @@ export function setupDesk(page) {
     enableActions();
   }
 
+  function endDeskSession() {
+    // A new sign-in in another tab may belong to a different organization.
+    // Remove the old queue and receipt without automatically opening the new one.
+    const message = document.createElement("main");
+    message.className = "personal panel details";
+    message.id = "session-ended";
+    message.setAttribute("role", "alert");
+    const link = document.createElement("a");
+    link.href = "/login";
+    link.textContent = t("Session changed. Reload this page to continue.");
+    message.append(link);
+    document.body.replaceChildren(message);
+    link.focus();
+  }
+
   const refresh = watch(page.dataset.queue, {
+    options: { headers: { "X-Desk-Session": document.querySelector("input[name=csrf]").value } },
     render,
-    unauthorized: () => location.reload(),
+    unauthorized: endDeskSession,
     connectionChanged(live) {
       connected = live;
       enableActions();
@@ -256,10 +272,8 @@ export function setupDesk(page) {
         body: JSON.stringify(data),
         signal: AbortSignal.timeout(15000),
       });
-      if (response.status === 401) return location.reload();
-      if (response.status === 403) {
-        error = "Session changed. Reload this page to continue.";
-      } else if ([400, 404, 409].includes(response.status)) {
+      if (response.status === 401 || response.status === 403) return endDeskSession();
+      if ([400, 404, 409].includes(response.status)) {
         error = (await response.json()).error;
       } else if (!response.ok) {
         throw new Error("Action failed");

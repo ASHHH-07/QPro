@@ -115,5 +115,9 @@
   "Yes, reset": "Sì, azzera",
   "Numbering reset.": "Numerazione azzerata.",
   "Close all waiting and active tickets before resetting.": "Completa tutti i biglietti in attesa e in corso prima di azzerare la numerazione.",
-  "Ticket numbering changed. Please confirm again.": "La numerazione è cambiata. Conferma di nuovo."
+  "Ticket numbering changed. Please confirm again.": "La numerazione è cambiata. Conferma di nuovo.",
+  "Organization code": "Codice organizzazione",
+  "Activate an invitation": "Attiva un invito",
+  "Team": "Team",
+  "Account": "Account"
 }

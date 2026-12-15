@@ -1,0 +1,55 @@
+{% extends "console.html" %}
+{% block title %}Team{% endblock %}
+{% block console %}
+  <p class="eyebrow"><span data-t>Organization Admin</span> · {{ g.actor.code }}</p>
+  <h1><bdi>{{ g.actor.name }}</bdi></h1>
+  <p data-t>Staff can issue and call tickets, manage counters and reset numbering.</p>
+  <div class="admin-grid">
+    <section class="panel">
+      <h2 data-t>Invite staff</h2>
+      <form method="post">
+        {{ csrf() }}
+        {{ identity("username", "Username") }}
+        <button class="primary" data-t>Create invitation</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2><span data-t>Team</span> <span class="count">{{ members|length }}</span></h2>
+      {% for person in members %}
+      <article class="entry">
+        <div class="row">
+          <h3>{{ person.username }}</h3>
+          <span class="badge {{ 'free' if person.claimed else 'busy' }}" data-t>{{ 'Disabled' if not person.enabled else 'Active' if person.claimed else 'Invited' if person.pending else 'Expired' }}</span>
+        </div>
+        <details>
+          <summary><span data-t>Manage</span> {{ person.username }}</summary>
+          <form method="post" action="{{ url_for('.member', account=person.id) }}">
+            {{ csrf() }}
+            <p data-t>Both actions sign this person out and cancel their current credentials.</p>
+            <label for="confirm-{{ person.id }}" data-t>Type the username to confirm</label>
+            <input id="confirm-{{ person.id }}" name="confirm" required autocomplete="off">
+            <div class="buttons">
+              <button name="action" value="invite" data-t>Create new invitation</button>
+              {% if person.enabled %}<button class="danger" name="action" value="disable" data-t>Disable access</button>{% endif %}
+            </div>
+          </form>
+        </details>
+      </article>
+      {% else %}<p data-t>No staff yet. Create the first invitation here.</p>{% endfor %}
+    </section>
+  </div>
+  <section class="panel">
+    <h2 data-t>Room display</h2>
+    <p data-t>Anyone with the display link can see current calls. Replace the link if it was shared by mistake.</p>
+    <details>
+      <summary data-t>Replace display link</summary>
+      <form method="post" action="{{ url_for('.rotate') }}">
+        {{ csrf() }}
+        <label for="code"><span data-t>Type the organization code to confirm</span> · {{ g.actor.code }}</label>
+        <input id="code" name="confirm" required autocomplete="off">
+        <button class="danger" data-t>Replace display link</button>
+      </form>
+    </details>
+  </section>
+  {{ history() }}
+{% endblock %}
