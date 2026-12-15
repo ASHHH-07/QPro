@@ -1,0 +1,20 @@
+{% extends 'console.html' %}{% block title %}Business{% endblock %}{% block console %}
+<p class="eyebrow">Super Admin</p><h1>Business overview</h1>
+<div class="metrics">{% for title,value in [('Active organizations',active),('Requests',registrations|length),('Paid · INR',totals[0]),('Last 30 days · INR',totals[1])] %}
+<div class="panel"><span>{{title}}</span><strong>{{value}}</strong></div>{% endfor %}</div>
+<section class="panel"><h2>Registration requests</h2><p>Verify the business and contact before sharing an invitation. Requests never grant access on their own.</p>
+{% for r in registrations %}<article class="entry"><h3>{{r.name}}</h3><p>{{r.code}} · {{r.contact}}</p>
+<div class="buttons"><form action="/platform" method="post">{{csrf()}}<input type="hidden" name="code" value="{{r.code}}"><input type="hidden" name="name" value="{{r.name}}"><button class="primary">Approve &amp; invite</button></form>
+<form method="post" action="/business/decline">{{csrf()}}<input type="hidden" name="code" value="{{r.code}}"><button>Decline</button></form></div></article>{% else %}<p>No requests awaiting review.</p>{% endfor %}</section>
+<section class="panel"><h2>Plans</h2><p>Limits apply to new accounts per location and new branches per organization. Prices are in whole Indian rupees. Set prices before issuing invoices.</p>
+{% for p in plans %}<details class="entry"><summary>{{p.name}} · {{p.seats}} accounts · {{p.branches}} branches · INR {{p.price}} / {{p.days}} days</summary>
+<form method="post" class="fields" action="/business/plans">{{csrf()}}<input type="hidden" name="plan" value="{{p.name}}">
+{% for key,label,low in [('seats','Accounts',1),('branches','Branches',0),('days','Days',1),('price','Price in INR',0)] %}
+<label>{{label}}<input name="{{key}}" type="number" min="{{low}}" required value="{{p[key]}}" {% if key=='price' and p.name=='Trial' %}readonly{% endif %}></label>{% endfor %}
+<button>Save {{p.name}}</button></form></details>{% endfor %}</section>
+<section class="panel"><h2>Renewals</h2>
+<form class="fields" method="post" action="/business/invoice">{{csrf()}}
+<label>Organization<select name="code" class="category-select">{% for o in orgs %}<option value="{{o.code}}">{{o.name}} · {{o.code}}</option>{% endfor %}</select></label>
+<label>Action<select name="plan" class="category-select">{% for p in plans %}<option value="{{p.name}}">{{'Grant trial' if p.name=='Trial' else 'Invoice ' ~ p.name}} · {{p.days}} days</option>{% endfor %}</select></label>
+<button class="primary">Apply renewal action</button></form><p>Trial access starts immediately. A paid plan renews on payment confirmation.</p></section>
+{% include 'ledger.html' %}{% endblock %}

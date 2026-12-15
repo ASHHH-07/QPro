@@ -81,14 +81,21 @@ def migrate_queue(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
     if version > 3:
         raise RuntimeError("This database requires a newer version of QPro.")
-    upgrade_push = version < 2 and db.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subscriptions'"
-    ).fetchone()
-    migrate = """
+    upgrade_push = (
+        version < 2
+        and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subscriptions'"
+        ).fetchone()
+    )
+    migrate = (
+        """
         DROP INDEX IF EXISTS push_expiry;
         ALTER TABLE push_subscriptions RENAME TO old_subscriptions;
         ALTER TABLE pending_alerts RENAME TO old_alerts;
-    """ if upgrade_push else ""
+    """
+        if upgrade_push
+        else ""
+    )
     columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
     rebuild = bool(columns) and "series" not in columns
     if rebuild:
@@ -128,11 +135,17 @@ def _apply_schema(db, migrate, rebuild, upgrade_push):
             db.execute("DROP TABLE old_subscriptions")
         for table in ("tickets", "counters"):
             if "category" not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
-                db.execute(f"ALTER TABLE {table} ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'")
+                db.execute(
+                    f"ALTER TABLE {table} ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'"
+                )
         db.execute("""CREATE INDEX IF NOT EXISTS waiting_by_category
                       ON tickets(category, id) WHERE status = 'waiting'""")
         if db.execute("PRAGMA foreign_key_check").fetchone():
             raise sqlite3.IntegrityError("Queue migration would leave broken ticket references")
+        db.execute(
+            "UPDATE issued_ids SET last_id=max(last_id,(SELECT coalesce(max(id),0) FROM tickets))"
+        )
+        db.execute("INSERT OR IGNORE INTO service(ticket) SELECT id FROM tickets")
         db.execute("PRAGMA user_version = 3")
         # Upgrade the original ID-only table without rewriting foreign keys.
         if "slot" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
@@ -172,11 +185,15 @@ def counter_name(db, value, counter_id=None):
         raise ValueError("Enter a counter name.")
     name = clean_label(value)
     # Numbered labels are generated in either language and must stay unambiguous.
-    prefixes = [labels.get("Counter", "Counter")
-                for labels in current_app.extensions["translations"].values()]
+    prefixes = [
+        labels.get("Counter", "Counter")
+        for labels in current_app.extensions["translations"].values()
+    ]
     if any(re.fullmatch(re.escape(prefix) + r"\s*\d+", name, re.IGNORECASE) for prefix in prefixes):
         raise ValueError("Use a different name or leave it blank for automatic numbering.")
-    for row in db.execute("SELECT id, name FROM counters WHERE slot IS NOT NULL AND name IS NOT NULL"):
+    for row in db.execute(
+        "SELECT id, name FROM counters WHERE slot IS NOT NULL AND name IS NOT NULL"
+    ):
         if row["id"] != counter_id and row["name"].casefold() == name.casefold():
             raise QueueConflict("That counter name is already in use.")
     return name
@@ -191,9 +208,10 @@ def category_name(db, value):
         for preset in categories:
             if label.casefold() == messages.get(preset, preset).casefold():
                 return preset
-    categories.extend(row[0] for row in db.execute(
-        "SELECT DISTINCT category FROM counters WHERE slot IS NOT NULL"
-    ))
+    categories.extend(
+        row[0]
+        for row in db.execute("SELECT DISTINCT category FROM counters WHERE slot IS NOT NULL")
+    )
     return next((name for name in categories if name.casefold() == label.casefold()), label)
 
 
@@ -210,6 +228,7 @@ def add_counter(value, category="Normal"):
         result = db.execute(
             "INSERT INTO counters (slot, name, category) VALUES (?, ?, ?)", (slot, name, category)
         )
+        record(db, "Added counter", slot)
     return {"id": result.lastrowid, "counter": slot, "name": name, "category": category}
 
 
@@ -231,25 +250,36 @@ def change_counter(counter_id, data, *, remove):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         row = available_counter(db, counter_id)
-        if (data.get("previous", row["name"]) != row["name"]
-                or data.get("previous_category", row["category"]) != row["category"]):
+        if (
+            data.get("previous", row["name"]) != row["name"]
+            or data.get("previous_category", row["category"]) != row["category"]
+        ):
             raise QueueConflict("This counter changed. Reopen it and try again.")
         category = None if remove else category_name(db, data.get("category", row["category"]))
-        if category != row["category"] and db.execute(
-            """SELECT 1 FROM tickets WHERE status = 'waiting' AND category = ?
+        if (
+            category != row["category"]
+            and db.execute(
+                """SELECT 1 FROM tickets WHERE status = 'waiting' AND category = ?
                AND NOT EXISTS (SELECT 1 FROM counters WHERE slot IS NOT NULL
                                AND category = ? AND id <> ?) LIMIT 1""",
-            (row["category"], row["category"], counter_id),
-        ).fetchone():
+                (row["category"], row["category"], counter_id),
+            ).fetchone()
+        ):
             raise QueueConflict("Keep a counter for this category while tickets are waiting.")
+        record(db, "Retired counter" if remove else "Edited counter", counter_id)
         if remove:
-            if db.execute("SELECT count(*) FROM counters WHERE slot IS NOT NULL").fetchone()[0] == 1:
+            if (
+                db.execute("SELECT count(*) FROM counters WHERE slot IS NOT NULL").fetchone()[0]
+                == 1
+            ):
                 raise QueueConflict("Keep at least one counter.")
             db.execute("UPDATE counters SET slot = NULL WHERE id = ?", (counter_id,))
         else:
             name = counter_name(db, data.get("name", row["name"]), counter_id)
-            db.execute("UPDATE counters SET name = ?, category = ? WHERE id = ?",
-                       (name, category, counter_id))
+            db.execute(
+                "UPDATE counters SET name = ?, category = ? WHERE id = ?",
+                (name, category, counter_id),
+            )
 
 
 def token_hash(token):
@@ -257,41 +287,95 @@ def token_hash(token):
 
 
 def numbering(db):
-    return dict(db.execute("SELECT series, next_number FROM ticket_numbering WHERE id = 1").fetchone())
+    return dict(
+        db.execute("SELECT series, next_number FROM ticket_numbering WHERE id = 1").fetchone()
+    )
 
 
 def reset_numbering(expected):
     # Serialize with issue and call operations across every staff desk.
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        if db.execute("SELECT 1 FROM tickets WHERE status IN ('waiting', 'called') LIMIT 1").fetchone():
+        if db.execute(
+            "SELECT 1 FROM tickets WHERE status IN ('waiting', 'called') LIMIT 1"
+        ).fetchone():
             raise QueueConflict("Close all waiting and active tickets before resetting.")
         if numbering(db) != expected:
             raise QueueConflict("Ticket numbering changed. Please confirm again.")
         db.execute("UPDATE ticket_numbering SET series = series + 1, next_number = 1 WHERE id = 1")
+        record(db, "Manual numbering reset")
+        if settings()["automatic"]:
+            db.execute("UPDATE preferences SET last_day=''")
+            rollover(db)
         return numbering(db)
 
 
-def issue(category=None):
+def record(conn, action, item="", actor=None):
+    username = actor or (g.actor["username"] if g.get("actor") else "System")
+    conn.execute(
+        "INSERT INTO activity(actor,action,item) VALUES(?,?,?)", (username, action, str(item))
+    )
+
+
+def settings():
+    return get_db().execute("SELECT * FROM preferences WHERE id=1").fetchone()
+
+
+def rollover(conn):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    prefs = settings()
+    if not prefs["automatic"]:
+        return
+    today = datetime.now(ZoneInfo(prefs["zone"])).date().isoformat()
+    if prefs["last_day"] and prefs["last_day"] < today:
+        if conn.execute("SELECT 1 FROM tickets WHERE status!='closed' LIMIT 1").fetchone():
+            return
+        conn.execute("UPDATE ticket_numbering SET series=series+1,next_number=1")
+        record(conn, "Daily reset", today, "System")
+    conn.execute("UPDATE preferences SET last_day=?", (today,))
+
+
+def issue(category=None, *, priority=False, public=False, nonce=None):
     token = secrets.token_urlsafe(32)
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
+        rollover(db)
+        if public:
+            from .workspace import check_open
+
+            check_open(settings())
+            db.execute("DELETE FROM join_requests WHERE issued_at<=unixepoch()-86400")
+            if (
+                not nonce
+                or not db.execute(
+                    "INSERT OR IGNORE INTO join_requests(digest) VALUES(?)", (token_hash(nonce),)
+                ).rowcount
+            ):
+                raise QueueConflict("This check-in was already submitted.")
         if category is None:
             # Older desks can still issue in a single Normal queue only.
-            if db.execute("SELECT 1 FROM counters WHERE slot IS NOT NULL AND category <> 'Normal'").fetchone():
+            if db.execute(
+                "SELECT 1 FROM counters WHERE slot IS NOT NULL AND category <> 'Normal'"
+            ).fetchone():
                 raise QueueConflict("Choose an available category.")
             category = "Normal"
-        if not isinstance(category, str) or not db.execute(
-            "SELECT 1 FROM counters WHERE slot IS NOT NULL AND category = ?", (category,)
-        ).fetchone():
+        if (
+            not isinstance(category, str)
+            or not db.execute(
+                "SELECT 1 FROM counters WHERE slot IS NOT NULL AND category = ?", (category,)
+            ).fetchone()
+        ):
             raise QueueConflict("Choose an available category.")
         now = int(time.time())
         state = numbering(db)
         number = state["next_number"]
         db.execute("UPDATE ticket_numbering SET next_number = next_number + 1 WHERE id = 1")
-        db.execute(
-            """INSERT INTO tickets (series, number, category, token_hash, issued_at, updated_at, expires_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        db.execute("UPDATE issued_ids SET last_id=last_id+1")
+        created = db.execute(
+            """INSERT INTO tickets (id,series, number, category, token_hash, issued_at, updated_at, expires_at)
+               VALUES ((SELECT last_id FROM issued_ids),?, ?, ?, ?, ?, ?, ?)""",
             (
                 state["series"],
                 number,
@@ -302,6 +386,12 @@ def issue(category=None):
                 now + current_app.config["TICKET_LIFETIME"],
             ),
         )
+        issuer = "Visitor" if public else (g.actor["username"] if g.get("actor") else "System")
+        db.execute(
+            "INSERT INTO service(ticket,priority,issuer) VALUES(?,?,?)",
+            (created.lastrowid, int(priority), issuer),
+        )
+        record(db, "Priority ticket" if priority else "Issued ticket", number, issuer)
     return number, token
 
 
@@ -313,8 +403,8 @@ def call_next(counter_id, expected_category=None):
         if expected_category is not None and expected_category != counter["category"]:
             raise QueueConflict("This counter changed. Reopen it and try again.")
         ticket = db.execute(
-            """SELECT id, number FROM tickets
-               WHERE status = 'waiting' AND category = ? ORDER BY id LIMIT 1""",
+            """SELECT id, number FROM tickets JOIN service ON service.ticket=tickets.id
+               WHERE status = 'waiting' AND category = ? ORDER BY priority DESC,id LIMIT 1""",
             (counter["category"],),
         ).fetchone()
         if ticket is None:
@@ -324,6 +414,12 @@ def call_next(counter_id, expected_category=None):
             "UPDATE tickets SET status = 'called', updated_at = ? WHERE id = ?",
             (now, ticket["id"]),
         )
+        operator = g.actor["username"] if g.get("actor") else "System"
+        db.execute(
+            "UPDATE service SET operator=?,desk=? WHERE ticket=?",
+            (operator, counter["name"] or f"Counter {counter['slot']}", ticket["id"]),
+        )
+        record(db, "Called ticket", ticket["number"])
         call = db.execute(
             "INSERT INTO calls (counter_id, ticket_id, called_at) VALUES (?, ?, ?)",
             (counter_id, ticket["id"], now),
@@ -337,12 +433,10 @@ def call_next(counter_id, expected_category=None):
     return dict(ticket, counter=counter["slot"], call_id=call.lastrowid)
 
 
-def close_ticket(ticket_id):
+def close_ticket(ticket_id, *, missed=False):
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        ticket = db.execute(
-            "SELECT status FROM tickets WHERE id = ?", (ticket_id,)
-        ).fetchone()
+        ticket = db.execute("SELECT status FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
         if ticket is None:
             raise LookupError
         if ticket["status"] != "called":
@@ -352,18 +446,31 @@ def close_ticket(ticket_id):
             "UPDATE tickets SET status = 'closed', updated_at = ? WHERE id = ?",
             (now, ticket_id),
         )
-        db.execute(
-            "UPDATE calls SET closed_at = ? WHERE ticket_id = ?", (now, ticket_id)
-        )
+        db.execute("UPDATE calls SET closed_at = ? WHERE ticket_id = ?", (now, ticket_id))
         db.execute("DELETE FROM push_subscriptions WHERE ticket_id = ?", (ticket_id,))
+        db.execute(
+            "UPDATE service SET outcome=? WHERE ticket=?",
+            ("missed" if missed else "served", ticket_id),
+        )
+        record(db, "Missed" if missed else "Closed", ticket_id)
 
 
 def queue():
     # Both lists must represent the same snapshot, even during a call.
     with get_db() as db:
-        db.execute("BEGIN")
+        prefs = settings()
+        due = False
+        if prefs["automatic"]:
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+
+            due = prefs["last_day"] != datetime.now(ZoneInfo(prefs["zone"])).date().isoformat()
+        db.execute("BEGIN IMMEDIATE" if due else "BEGIN")
+        if due:
+            rollover(db)
         waiting = db.execute(
-            "SELECT number, category, issued_at FROM tickets WHERE status = 'waiting' ORDER BY id"
+            """SELECT number, category, issued_at,priority FROM tickets JOIN service ON service.ticket=tickets.id
+               WHERE status='waiting' ORDER BY priority DESC,id"""
         ).fetchall()
         counters = db.execute(
             """SELECT c.id, c.slot AS counter, c.name, c.category, t.id AS ticket_id, t.number, a.called_at
@@ -373,7 +480,17 @@ def queue():
                WHERE c.slot IS NOT NULL ORDER BY c.slot"""
         ).fetchall()
         state = numbering(db)
-    return {"waiting": list(map(dict, waiting)), "counters": list(map(dict, counters)), "numbering": state}
+        missed = db.execute(
+            """SELECT t.id,t.number FROM tickets t JOIN service s ON s.ticket=t.id
+                       WHERE s.outcome='missed' AND t.series=? ORDER BY id DESC""",
+            (state["series"],),
+        ).fetchall()
+    return {
+        "missed": list(map(dict, missed)),
+        "waiting": list(map(dict, waiting)),
+        "counters": list(map(dict, counters)),
+        "numbering": state,
+    }
 
 
 def public_call(row):

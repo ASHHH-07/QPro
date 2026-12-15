@@ -251,7 +251,16 @@ def send_round(stop):
 
 
 def process_alerts(stop):
+    from .maintenance import maintain
+    next_check=0
     while not stop.is_set():
+        if time.monotonic()>=next_check:
+            try:
+                maintain()
+                next_check=time.monotonic()+3600
+            except Exception:
+                current_app.logger.error("Scheduled maintenance failed. Check storage, keys and queue integrity.")
+                next_check=time.monotonic()+300
         try:
             if send_round(stop):
                 continue

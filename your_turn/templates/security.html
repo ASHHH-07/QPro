@@ -1,0 +1,22 @@
+{% extends "console.html" %}
+{% block title %}Account security{% endblock %}
+{% block console %}
+<p class="eyebrow">{{ g.actor.username }}</p><h1>Account security</h1>
+{% if code %}
+<section class="panel narrow"><h2>Save your recovery code</h2><p>This replaces the previous code. Store it privately, away from your password. It can be used once to reset both sign-in factors.</p>
+<label for="recovery">Recovery code</label><input id="recovery" readonly value="{{ code }}"><a class="activate" href="/security">I have saved it</a></section>
+{% else %}
+<div class="admin-grid"><form class="panel" method="post">{{ csrf() }}
+{% if qr %}<h2>Connect your authenticator</h2><img class="setup-qr" src="{{ qr }}" alt="Authenticator setup QR code"><p>{{ seed }}</p>
+{% else %}<h2>Two-factor authentication</h2><p>Authenticator {{ 'enabled' if status.active else 'off' }} · Recovery code {{ 'issued' if status.saved else 'not generated' }}</p>{% endif %}
+<label for="current">Current password</label><input type="password" id="current" name="current" autocomplete="current-password" required>
+{% if qr or status.active %}<label for="otp">Fresh authenticator code</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" required>{% endif %}
+{% if qr %}<button name="action" value="confirm" class="primary">Verify and enable</button>
+{% else %}
+<button class="primary" name="action" value="{{ 'disable' if status.active else 'enroll' }}">{{ 'Disable authenticator' if status.active else 'Set up authenticator' }}</button>
+<button name="action" value="recovery">Issue new recovery code</button>
+<button name="action" value="revoke">End other sessions</button>
+<p>Changing security settings ends all other sessions.</p>{% endif %}
+</form>
+{% if devices %}<section class="panel"><h2>Active sessions</h2>{% for d in devices %}<div class="entry"><strong>{{ 'This device' if d.current else 'Other session' }}</strong><p>{{ d.device or 'Unknown browser' }}</p><p>Expires {{ d.expiry }} UTC</p></div>{% endfor %}</section>{% endif %}</div>
+{% endif %}{% endblock %}

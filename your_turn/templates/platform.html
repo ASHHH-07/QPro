@@ -24,7 +24,7 @@
           <h3><bdi>{{ org.name }}</bdi></h3>
           <span class="badge {{ 'free' if org.active and not org.pending else 'busy' }}" data-t>{{ 'Suspended' if not org.active else 'Invited' if org.pending else 'Active' }}</span>
         </div>
-        <p>{{ org.code }} · {{ org.plan }}</p>
+        <p>{{ org.code }} · {{ org.plan }}</p><p>{{ 'Expires ' ~ org.expiry ~ ' UTC' if org.expiry else 'No expiry' }}</p>
         <details>
           <summary><span data-t>Manage</span> {{ org.code }}</summary>
           {% set path = url_for('.organization', slug=org.code) %}

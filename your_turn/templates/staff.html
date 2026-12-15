@@ -2,7 +2,7 @@
 {% block title %}Reception desk{% endblock %}
 {% block actions %}
   {{ super() }}
-  {% if g.actor.role == 'admin' %}<a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
+  {% if g.actor.role == 'admin' %}<a href="/workspace" data-t>Workspace</a><a href="/reports" data-t>Reports</a><a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
   <a href="{{ url_for('accounts.password') }}" data-t>Account</a>
   <form action="{{ url_for('.logout') }}" method="post">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
@@ -51,6 +51,7 @@
           data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
     {{ icon('done') }} <span data-t>Close ticket</span>
   </button>
+  <div class="service-tools buttons" hidden><button data-service="recall" data-t>Recall</button><button data-service="missed" data-t>Mark missed</button></div>
   <button class="call" aria-describedby="counter-{{ c.id }}" data-post="{{ url_for('.call_next', counter_id=c.id) }}"
           {% if c.ticket_id %}hidden{% endif %} aria-disabled="true">
     <span data-t>Call next</span> {{ icon('arrow') }}
@@ -59,17 +60,18 @@
 {% endmacro %}
 
 {% block content %}
-<main class="wrap desk" data-queue="{{ url_for('.staff_queue') }}">
+<main class="wrap desk" data-prefix="{{ prefs.prefix }}" data-rights="{{ g.actor.permissions if g.actor.role=='staff' else 'issue,serve,manage,reset' }}" data-queue="{{ url_for('.staff_queue') }}">
   <div class="heading row">
     <div>
-      <p class="eyebrow workspace"><bdi>{{ g.actor.name }}</bdi> · {{ g.actor.username }}</p>
+      <p class="eyebrow workspace"><bdi>{{ prefs.title or g.actor.name }}</bdi> · {{ g.actor.username }}</p>
       <h1 data-t>Reception desk</h1>
-      <p data-t>Call visitors in order of arrival within each category.</p>
+      <p data-t>Priority tickets come first, then arrival order within each category.</p>
     </div>
     <div class="buttons">
       <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
       <label for="issue-category" class="sr-only" data-t>Category</label>
       <select id="issue-category" disabled class="category-select" required></select>
+      <label class="check priority"><input type="checkbox" id="priority"> <span data-t>Priority</span></label>
       <button class="primary" id="issue" aria-disabled="true" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
@@ -86,6 +88,7 @@
           {{ icon('reset') }} <span data-t>Reset numbering</span>
         </button>
       </div>
+      <div id="missed" class="buttons" hidden></div>
       <ol {% if not waiting %}hidden{% endif %}>
         {% for ticket in waiting %}{{ waiting_row(ticket, loop.first) }}{% endfor %}
       </ol>
@@ -140,7 +143,8 @@
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
-    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <bdi>{{ g.actor.name }}</bdi></p>
+    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <bdi>{{ prefs.title or g.actor.name }}</bdi></p>
+    {% if prefs.logo %}<img src="{{ prefs.logo }}" class="org-logo" alt="">{% endif %}
     <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
     <div id="receipt-category"></div>
     <p data-t>Watch the room display for your number.</p>

@@ -1,5 +1,7 @@
 # QPro organization workspaces
 
+For the separate seeded preview, account security, check-in, billing, reports and encrypted backups see the [product review](REVIEW.md).
+
 ## Review on one computer
 
 Run the [local setup](README.md#run-locally), including `init-db`. Use [Sign in](http://127.0.0.1:5000/login) and the matching row. Credentials live in the server's private data directory. For the local app this is `instance`.
@@ -25,7 +27,7 @@ Use separate browser profiles or devices for concurrent staff accounts. Tabs wit
 
 ### Manage the service
 
-The **Organizations** screen shows onboarding status and stores Trial, Standard or Plus as business labels. Changing a label does not collect payments or enforce quotas. Suspending access requires typing the organization code. It invalidates sessions, unclaimed invitations and display links. The organization is omitted from alert processing. Resuming preserves the queue, but staff must sign in again and replace invalid invitations. Original private ticket links can work again until their normal expiry. An already delivered alert cannot be recalled.
+The **Organizations** screen shows onboarding status, expiry and plan. **Business** handles applications, account and branch limits, trial periods, renewal invoices and support. Suspending access requires typing the organization code. It invalidates sessions, unclaimed invitations and display links. The organization is omitted from alert processing. Resuming preserves the queue, but staff must sign in again and replace invalid invitations. Original private ticket links can work again until their normal expiry. An already delivered alert cannot be recalled.
 
 ## Access and data boundaries
 
@@ -40,9 +42,9 @@ Stop the web process and sender before a planned backup. Make a private, consist
 
 After switching to this branch, run `.\.venv\Scripts\python.exe -m flask --app your_turn init-db` for the default local directory and restart the web server and sender. Hosted startup runs these migrations against its configured directory. Existing staff must sign in again. Previous ticket numbers, counters, history and unexpired ticket links are retained. Keep any old single-queue server offline once multiple organizations are active.
 
-For a new hosted installation, provide strong independent initial passwords with `YOUR_TURN_SUPER_ADMIN_PASSWORD`, `YOUR_TURN_LOCAL_ADMIN_PASSWORD` and `YOUR_TURN_STAFF_PASSWORD`. Set a unique `YOUR_TURN_SECRET_KEY`. Keep them out of Git. See [hosting instructions](TECHNICAL_GUIDE.md). This branch targets a single server with separate SQLite files. Before a public rollout, review hosting permissions, backup recovery, account recovery, traffic limits, retention needs, MFA and capacity with the operator. Each organization currently has one administrator. There is no email recovery or Super Admin reset of an activated administrator.
+For a new hosted installation, provide strong independent initial passwords with `YOUR_TURN_SUPER_ADMIN_PASSWORD`, `YOUR_TURN_LOCAL_ADMIN_PASSWORD` and `YOUR_TURN_STAFF_PASSWORD`. Set a unique `YOUR_TURN_SECRET_KEY`. Keep them out of Git. See [hosting instructions](TECHNICAL_GUIDE.md). This branch targets a single server with separate SQLite files. Before a public rollout, review hosting permissions, backup recovery, account recovery, traffic limits, retention needs, MFA and capacity with the operator. The original administrator can add other administrators. Users can generate a one-use recovery code in Account security. There is no email recovery or Super Admin reset of an activated administrator.
 
-The reception workflow retains 14 languages. The new management pages support English and Hindi with English fallback for other languages, activity records and some system messages.
+The original reception workflow retains 14 languages. The original management screens and new visitor actions have Hindi translations. Some newer administration pages and messages are English only.
 
 ## Verify without live data
 

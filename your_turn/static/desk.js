@@ -27,7 +27,7 @@ function setupReceipt() {
     (category.value ? document.querySelector("#issue") : category).focus();
   });
   return ticket => {
-    receipt.querySelector("#number").textContent = ticket.number;
+    receipt.querySelector("#number").textContent = (ticket.prefix || "") + ticket.number;
     receipt.querySelector("#receipt-category").textContent = categoryLabel(ticket.category);
     link.value = ticket.link;
     qr.src = ticket.qr;
@@ -76,9 +76,13 @@ function updateCounter(card, counter) {
   card.querySelector(".active").hidden = !busy;
   card.querySelector("p").hidden = busy;
   close.hidden = !busy;
+  card.querySelector(".service-tools").hidden = !busy;
+  for (const button of card.querySelectorAll("[data-service]")) {
+    button.dataset.post = "/api/staff/tickets/" + counter.ticket_id + "/" + button.dataset.service;
+  }
   call.hidden = busy;
   if (busy) {
-    card.querySelector("b").textContent = counter.number;
+    card.querySelector("b").textContent = document.querySelector(".desk").dataset.prefix + counter.number;
     showTime(card.querySelector("time"), counter.called_at);
     close.dataset.post = close.dataset.url.replace("/0/close", "/" + counter.ticket_id + "/close");
   }
@@ -93,7 +97,7 @@ function updateWaiting(page, waiting) {
   const seen = new Set();
   list.replaceChildren(...waiting.map(ticket => {
     const row = page.querySelector("#waiting-row").content.firstElementChild.cloneNode(true);
-    row.querySelector("b").textContent = ticket.number;
+    row.querySelector("b").textContent = page.dataset.prefix + ticket.number + (ticket.priority ? " · Priority" : "");
     row.querySelector(".badge").hidden = seen.has(ticket.category);
     seen.add(ticket.category);
     row.querySelector(".category-tag").textContent = categoryLabel(ticket.category);
@@ -107,6 +111,14 @@ export function setupDesk(page) {
   const showReceipt = setupReceipt();
   const notice = page.querySelector("#notice");
   const section = page.querySelector(".counters");
+  const rights = new Set(page.dataset.rights.split(","));
+  if (!rights.has("issue")) {
+    page.querySelector("#issue").hidden = true;
+    page.querySelector(".priority").hidden = true;
+    page.querySelector("#issue-category").hidden = true;
+  }
+  if (!rights.has("reset")) page.querySelector("#reset-numbering").hidden = true;
+  if (!rights.has("manage")) page.querySelector("#add-counter").hidden = true;
   const reset = page.querySelector("#reset-numbering");
   const resetDialog = document.querySelector("#reset-dialog");
   const confirmReset = resetDialog.querySelector("#confirm-reset");
@@ -179,6 +191,8 @@ export function setupDesk(page) {
 
   function enableActions() {
     updateReset();
+    if (!rights.has("manage")) section.querySelectorAll(".counter-tools").forEach(el => el.hidden = true);
+    if (!rights.has("serve")) section.querySelectorAll(".call, .finish, .service-tools").forEach(el => el.hidden = true);
     for (const action of page.querySelectorAll("[data-post]")) {
       const empty = action.matches(".call") && !counts.has(action.closest("article").dataset.category);
       const missing = action.id === "issue" && !issueCategory.value;
@@ -220,8 +234,18 @@ export function setupDesk(page) {
       if (card.contains(document.activeElement)) add.focus();
       card.remove();
     }
+    const missed = page.querySelector("#missed");
+    if (JSON.stringify(queue.missed) !== JSON.stringify(previous?.missed)) {
+      missed.hidden = !rights.has("serve") || !queue.missed?.length;
+      missed.replaceChildren(...(queue.missed || []).map(ticket => {
+        const button = document.createElement("button");
+        button.dataset.post = "/api/staff/tickets/" + ticket.id + "/restore";
+        button.textContent = t("Return {ticket} to queue", {ticket:page.dataset.prefix + ticket.number});
+        return button;
+      }));
+    }
     updateCategories(queue);
-    const next = String(queue.numbering.next_number);
+    const next = page.dataset.prefix + queue.numbering.next_number;
     if (nextNumber.textContent !== next) nextNumber.textContent = next;
     if (queue.numbering.next_number !== 1) resetSuccess.hidden = true;
     previous = queue;
@@ -281,6 +305,7 @@ export function setupDesk(page) {
         resetSuccess.hidden = false;
       } else if (button.id === "issue") {
         showReceipt(await response.json());
+        page.querySelector("#priority").checked = false;
         if (categories.length > 1) issueCategory.value = "";
       } else if (button === save) {
         if (editing.action === "add") editing.counter = await response.json();
@@ -359,10 +384,13 @@ export function setupDesk(page) {
     const button = event.target.closest("button");
     if (button?.id === "issue") {
       if (!issueCategory.value) return issueCategory.reportValidity();
-      submit(button, { category: issueCategory.value });
+      submit(button, { category: issueCategory.value, priority: page.querySelector("#priority").checked });
     } else if (button?.matches(".call")) {
       submit(button, { category: button.closest("article").dataset.category });
-    } else if (button?.dataset.post) submit(button);
+    } else if (button?.dataset.post) {
+      if (button.dataset.service === "missed" && !window.confirm(t("Mark this ticket missed and free the counter?"))) return;
+      submit(button);
+    }
     if (button?.dataset.manage && !button.disabled) openEditor(button);
   });
   reset.addEventListener("click", () => {

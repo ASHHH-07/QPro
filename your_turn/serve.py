@@ -1,4 +1,4 @@
-"""Run one persistent reception queue behind a local HTTPS reverse proxy."""
+"""Run the organization workspaces behind a local HTTPS reverse proxy."""
 
 import os
 from pathlib import Path
@@ -26,7 +26,7 @@ def run(app, **listener):
     sender = Thread(target=run_sender, args=(app, stop), daemon=True)
     sender.start()
     origin = app.config["PUBLIC_ORIGIN"]
-    print(f"Desk at {origin}/staff | Room display at {origin}/board", flush=True)
+    print(f"Sign in at {origin}/login and open Room display from the desk.", flush=True)
     try:
         # The same-host proxy preserves Host and overwrites the original scheme.
         serve(
@@ -34,7 +34,7 @@ def run(app, **listener):
             **listener,
             trusted_proxy="127.0.0.1",
             trusted_proxy_headers={"x-forwarded-proto"},
-            max_request_body_size=8192,
+            max_request_body_size=524288,
         )
     finally:
         stop.set()

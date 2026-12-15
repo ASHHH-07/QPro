@@ -1,0 +1,19 @@
+{% extends "console.html" %}{% block title %}Reports{% endblock %}
+{% macro metric(v) %}{{ v if v!=none else '—' }}{% endmacro %}
+{% block console %}
+<p class="eyebrow">{{g.actor.name}} · {{ zone }}</p><h1>Service reports</h1>
+<p>{{ start }} – {{ end }} · Times in minutes for completed visits. Unavailable values show a dash.</p>
+<div class="shortcuts">{% for days,label in [(1,'Today'),(7,'Last 7 days'),(30,'Last 30 days')] %}<a href="?days={{days}}">{{label}}</a>{% endfor %}</div>
+<form class="fields"><label>From<input type="date" name="start" value="{{start}}"></label><label>Through<input type="date" name="end" value="{{end}}"></label>
+<button class="primary">Apply</button><button name="format" value="xlsx">Excel</button><button name="format" value="pdf">PDF</button></form>
+<div class="metrics">{% for name,value in [('Issued',totals.total),('Served',totals.served),('Avg. wait',totals.wait),('Avg. service',totals.duration),('Peak hour',peak),('Rating / 5',totals.rating)] %}
+<div class="panel"><span>{{name}}</span><strong>{{metric(value)}}</strong></div>{% endfor %}</div>
+{% for title,items in groups.items() %}
+<section class="panel"><h2>{{title}}</h2><div class="scroll" role="region" aria-label="{{title}}" tabindex="0"><table><thead><tr><th>{{title}}</th><th>Issued</th><th>Served</th><th>Wait</th><th>Service</th><th>Rating</th></tr></thead>
+<tbody>{% for label,stats in items %}<tr><th scope="row">{{ label }}</th>{% for v in stats.values() %}<td>{{metric(v)}}</td>{% endfor %}</tr>{% else %}<tr><td colspan="6">No visits in this period.</td></tr>{% endfor %}</tbody></table></div></section>{% endfor %}
+<section class="panel"><h2>Visit history</h2><div class="scroll" role="region" aria-label="Visit history" tabindex="0"><table><thead><tr><th>Series / Ticket</th><th>Issued</th><th>Category</th><th>Counter</th><th>Staff</th><th>Outcome</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{row.series}} / {{row.number}}{{ ' · Priority' if row.priority }}</td><td>{{row.issued_at}}</td><td>{{row.category}}</td><td>{{metric(row.desk)}}</td><td>{{metric(row.operator)}}</td><td>{{row.outcome}}</td></tr>{% endfor %}</tbody></table></div>
+<div class="shortcuts">{% if page>1 %}<a href="?start={{start}}&end={{end}}&page={{page-1}}">Previous</a>{% endif %}{% if totals.total>page*50 %}<a href="?start={{start}}&end={{end}}&page={{page+1}}">Next</a>{% endif %}</div></section>
+<section class="panel history"><h2>Desk activity</h2><p>Most recent 100 actions in the selected period</p>
+{% for event in events %}<div class="entry"><span>{{event.actor}} · {{event.action}} · {{event.item}}</span><time>{{stamp(event.at)}}</time></div>{% endfor %}</section>
+{% endblock %}

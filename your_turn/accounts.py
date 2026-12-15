@@ -117,7 +117,7 @@ def activate():
         return render_template("activate.html")
     value = identities.digest(field("invite"))
     conn = identities.directory()
-    lookup = """SELECT a.id,a.username,a.org FROM accounts a JOIN organizations o ON a.org=o.id
+    lookup = """SELECT a.id,a.username,a.org FROM accounts a JOIN enabled_orgs o ON a.org=o.id
                 WHERE a.invite=? AND a.expires>unixepoch() AND a.enabled=1 AND o.active=1
                 AND a.password IS NULL AND a.role!='super'"""
     if not conn.execute(lookup, (value,)).fetchone():
@@ -160,9 +160,9 @@ def platform():
         organizations = (
             identities.directory()
             .execute("""
-            SELECT o.code,o.name,o.plan,o.active,a.password IS NULL AS pending
+            SELECT o.code,o.name,o.plan,o.active,a.password IS NULL AS pending,datetime(o.until,'unixepoch') AS expiry
             FROM organizations o JOIN accounts a ON a.org=o.id AND a.role='admin'
-            WHERE o.id!='platform' ORDER BY o.created_at DESC,o.code
+            WHERE o.id!='platform' AND o.parent IS NULL AND a.username='admin' ORDER BY o.created_at DESC,o.code
         """)
             .fetchall()
         )
@@ -177,7 +177,12 @@ def platform():
     org = secrets.token_hex(16)
     with start_change() as conn:
         try:
-            conn.execute("INSERT INTO organizations(id,code,name) VALUES(?,?,?)", (org, slug, name))
+            conn.execute(
+                """INSERT INTO organizations(id,code,name,until)
+                SELECT ?,?,?,unixepoch()+days*86400 FROM plans WHERE name='Trial'""",
+                (org, slug, name),
+            )
+            conn.execute("DELETE FROM registrations WHERE code=?", (slug,))
         except sqlite3.IntegrityError:
             abort(409, "That organization code is already in use.")
         code = invite(conn, org, "admin", "admin")
@@ -192,7 +197,8 @@ def organization(slug):
     action = field("action")
     with start_change() as conn:
         row = conn.execute(
-            "SELECT id,active FROM organizations WHERE code=? AND id!='platform'", (slug,)
+            "SELECT id,active FROM organizations WHERE code=? AND id!='platform' AND parent IS NULL",
+            (slug,),
         ).fetchone()
         if not row:
             abort(404)
@@ -206,15 +212,19 @@ def organization(slug):
             if field("confirm") != slug or row["active"] == active:
                 abort(409, "Check the organization code and current access status.")
             conn.execute(
-                "UPDATE organizations SET active=?,display_version=display_version+1 WHERE id=?",
-                (active, org),
+                "UPDATE organizations SET active=?,display_version=display_version+1 WHERE id=? OR parent=?",
+                (active, org, org),
             )
             if not active:
                 conn.execute(
-                    "DELETE FROM sessions WHERE account IN (SELECT id FROM accounts WHERE org=?)",
-                    (org,),
+                    """DELETE FROM sessions WHERE account IN (SELECT a.id FROM accounts a JOIN organizations o ON a.org=o.id
+                         WHERE o.id=? OR o.parent=?)""",
+                    (org, org),
                 )
-                conn.execute("UPDATE accounts SET invite=NULL,expires=NULL WHERE org=?", (org,))
+                conn.execute(
+                    "UPDATE accounts SET invite=NULL,expires=NULL WHERE org=? OR org IN (SELECT id FROM organizations WHERE parent=?)",
+                    (org, org),
+                )
             identities.audit("Resumed access" if active else "Suspended access", slug)
         elif action == "plan" and field("plan") in identities.PLANS:
             conn.execute("UPDATE organizations SET plan=? WHERE id=?", (field("plan"), org))
@@ -233,9 +243,9 @@ def team():
             identities.directory()
             .execute(
                 """
-            SELECT id,username,enabled,password IS NOT NULL AS claimed,
+            SELECT id,username,enabled,role,permissions,password IS NOT NULL AS claimed,
                    expires>unixepoch() AS pending FROM accounts
-            WHERE org=? AND role='staff' ORDER BY username
+            WHERE org=? AND username!='admin' ORDER BY username
             """,
                 (org,),
             )
@@ -243,13 +253,47 @@ def team():
         )
         return render_template("team.html", members=members, events=events())
     username = identifier("username")
+    role = field("role") or "staff"
+    if role not in ("staff", "admin") or username == "admin":
+        abort(400, "Choose a valid role and a unique username.")
+    if role == "admin" and g.actor["username"] != "admin":
+        abort(403)
     with start_change() as conn:
         try:
-            code = invite(conn, org, username, "staff")
+            check_seats(conn, org)
+            code = invite(conn, org, username, role)
+            if role == "staff" and "controls" in request.form:
+                set_permissions(conn, org, username)
         except sqlite3.IntegrityError:
             abort(409, "That username is already in use.")
-        identities.audit("Invited staff", username)
+        identities.audit("Invited " + role, username)
     return invitation(code, username, g.actor["code"])
+
+
+def check_seats(conn, org):
+    limit = conn.execute("SELECT seats FROM plans WHERE name=?", (g.actor["tier"],)).fetchone()[0]
+    if (
+        conn.execute("SELECT count(*) FROM accounts WHERE org=? AND enabled=1", (org,)).fetchone()[
+            0
+        ]
+        >= limit
+    ):
+        abort(
+            409,
+            "This branch has reached its account limit. Disable an unused account or change plans.",
+        )
+
+
+def set_permissions(conn, org, username):
+    allowed = sorted(
+        {"issue", "serve", "reset", "manage"}.intersection(request.form.getlist("grant"))
+    )
+    if not allowed:
+        abort(400, "Choose at least one staff permission.")
+    conn.execute(
+        "UPDATE accounts SET permissions=? WHERE org=? AND username=?",
+        (",".join(allowed), org, username),
+    )
 
 
 @bp.post("/team/<int:account>")
@@ -261,23 +305,33 @@ def member(account):
     with start_change() as conn:
         row = conn.execute(
             """
-            SELECT username FROM accounts WHERE id=? AND org=? AND role='staff'
+            SELECT username,role,enabled FROM accounts WHERE id=? AND org=? AND username!='admin'
             """,
             (account, org),
         ).fetchone()
         if not row:
             abort(404)
         username = row["username"]
-        if field("confirm") != username or action not in ("disable", "invite"):
+        if row["role"] == "admin" and g.actor["username"] != "admin":
+            abort(403)
+        if field("confirm") != username or action not in ("disable", "invite", "permissions"):
             abort(400, "Confirm the staff username.")
         conn.execute("DELETE FROM sessions WHERE account=?", (account,))
+        if action == "permissions":
+            if row["role"] != "staff":
+                abort(403)
+            set_permissions(conn, org, username)
+            identities.audit("Updated permissions", username)
+            return redirect("/team", 303)
+        if action == "invite" and not row["enabled"]:
+            check_seats(conn, org)
         conn.execute(
-            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL
+            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,mfa=NULL,pending=NULL,last_step=0,recovery=NULL
                         WHERE id=? AND org=?""",
             (account, org),
         )
         if action == "invite":
-            code = invite(conn, org, username, "staff", replace=True)
+            code = invite(conn, org, username, row["role"], replace=True)
             identities.audit("Reset staff access", username)
             return invitation(code, username, g.actor["code"])
         identities.audit("Disabled staff", username)

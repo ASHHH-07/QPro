@@ -52,7 +52,7 @@ export async function setupLanguage() {
         const response = await fetch(new URL("./locales/" + code + ".json", import.meta.url));
         if (!response.ok) throw new Error("Language unavailable");
         const labels = await response.json();
-        if (code === "hi" && document.querySelector(".console")) {
+        if (code === "hi") {
           const extra = await fetch(new URL("./admin-hi.json", import.meta.url));
           if (extra.ok) Object.assign(labels, await extra.json());
         }

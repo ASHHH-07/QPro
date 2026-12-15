@@ -2,10 +2,11 @@
 {% block actions %}
   {% if g.actor %}
     {% if g.actor.role == "super" %}
+      <a href="/business">Business</a>
       <a href="{{ url_for('accounts.platform') }}" data-t>Organizations</a>
     {% else %}
       <a href="{{ url_for('main.staff') }}" data-t>Reception desk</a>
-      {% if g.actor.role == 'admin' %}<a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
+      {% if g.actor.role == 'admin' %}<a href="/workspace" data-t>Workspace</a><a href="/reports" data-t>Reports</a><a href="{{ url_for('accounts.team') }}" data-t>Team</a>{% endif %}
     {% endif %}
     <a href="{{ url_for('accounts.password') }}" data-t>Account</a>
     <form method="post" action="{{ url_for('main.logout') }}">

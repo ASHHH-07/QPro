@@ -2,6 +2,8 @@
 
 Read [Organization workspaces](WORKSPACES.md) before upgrading, managing accounts or provisioning another organization. The earlier demo steps below describe the original local queue.
 
+See [REVIEW.md](REVIEW.md) for the release command, maintenance and backup configuration, branch ownership, visitor check-in, reporting and billing.
+
 ## Stack
 
 Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** served by the same app. Use standard Web Push with `pywebpush` in Phase 3. This keeps the prototype in one web project. Start with a three-second refresh interval on active pages. Reserve background phone alerts for Web Push. [Flask quickstart](https://flask.palletsprojects.com/en/stable/quickstart/) · [Python SQLite documentation](https://docs.python.org/3/library/sqlite3.html) · [pywebpush](https://pypi.org/project/pywebpush/)

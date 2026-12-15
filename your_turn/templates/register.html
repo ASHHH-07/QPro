@@ -1,0 +1,7 @@
+{% extends 'console.html' %}{% block title %}Register{% endblock %}{% block console %}
+<form method="post" class="panel narrow">{{ csrf() }}<h1>Request a workspace</h1>
+<p>Provide business details only. A platform administrator will verify your request before sending a setup code.</p>
+<label>Organization name<input name="name" maxlength="32" required></label>
+{{ identity("code","Preferred organization code") }}
+<label>Business email<input type="email" name="contact" required></label>
+<a href="/policies">Privacy &amp; terms</a><button class="primary">Request access</button></form>{% endblock %}

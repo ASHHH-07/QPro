@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Join queue{% endblock %}
+{% block actions %}{% endblock %}{% block content %}
+<main class="personal panel"><div class="stub">{% if prefs.logo %}<img class="org-logo" src="{{prefs.logo}}" alt="">{% endif %}<p class="eyebrow">{{ name }}</p><h1 data-t>Join queue</h1></div>
+<form class="details" method="post"><input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="nonce" value="{{ session.join_nonce }}">
+<label for="category" data-t>Category</label><select class="category-select" name="category" id="category" required>
+{% for c in categories %}<option>{{ c.category }}</option>{% endfor %}</select><button class="primary" data-t>Get my ticket</button>
+<p data-t>Keep your private ticket link. You can check your place or cancel while you wait.</p></form></main>{% endblock %}

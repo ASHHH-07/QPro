@@ -24,11 +24,26 @@ bp = Blueprint("main", __name__)
 def protect_sessions():
     if request.endpoint in (None, "static"):
         return
+    if request.endpoint == "business.webhook":
+        g.actor = None
+        request.max_content_length = 262144
+        return
     g.actor = directory.actor()
+    if request.endpoint == "workspace.workspace":
+        request.max_content_length = 512 * 1024
     if request.blueprint == "main":
-        public = {"main.index", "main.login", "main.board", "main.board_data",
-                  "main.display", "main.display_data", "main.ticket", "main.ticket_data",
-                  "main.ticket_push", "main.ticket_worker"}
+        public = {
+            "main.index",
+            "main.login",
+            "main.board",
+            "main.board_data",
+            "main.display",
+            "main.display_data",
+            "main.ticket",
+            "main.ticket_data",
+            "main.ticket_push",
+            "main.ticket_worker",
+        }
         if request.endpoint not in public:
             if not g.actor:
                 if request.endpoint == "main.staff":
@@ -36,6 +51,20 @@ def protect_sessions():
                 abort(401, "Please sign in again.")
             if request.endpoint != "main.logout":
                 if g.actor["role"] not in ("admin", "staff"):
+                    abort(403)
+                permission = {
+                    "main.manage_counter": "manage",
+                    "main.reset_numbering": "reset",
+                    "main.service_action": "serve",
+                    "main.issue": "issue",
+                    "main.call_next": "serve",
+                    "main.close": "serve",
+                }.get(request.endpoint)
+                if (
+                    permission
+                    and g.actor["role"] == "staff"
+                    and permission not in g.actor["permissions"].split(",")
+                ):
                     abort(403)
                 directory.bind(g.actor["org"])
                 # A different organization may have signed in from a second tab.
@@ -71,12 +100,12 @@ def http_error(error):
         response.data = current_app.json.dumps({"error": error.description})
         response.content_type = "application/json"
         return response
-    if request.blueprint == "accounts":
+    if request.blueprint in {"accounts", "security", "workspace", "business"}:
         return render_template("problem.html", message=error.description), error.code
     return error
 
 
-@bp.errorhandler(db.QueueConflict)
+@bp.app_errorhandler(db.QueueConflict)
 def queue_conflict(error):
     return {"error": str(error)}, 409
 
@@ -120,7 +149,12 @@ def logout():
 def staff():
     org = g.actor["org"]
     display = org + "." + directory.display_token(org, g.actor["display_version"])
-    return render_template("staff.html", display_link=url_for(".display", _anchor=display), **db.queue())
+    return render_template(
+        "staff.html",
+        prefs=db.settings(),
+        display_link=url_for(".display", _anchor=display),
+        **db.queue(),
+    )
 
 
 @bp.get("/board")
@@ -138,7 +172,22 @@ def display():
 def display_data():
     name = directory.bind_display()
     snapshot = db.board()
-    return {"calls": snapshot["calls"], "organization": name}, {"X-Ticket-Series": str(snapshot["series"])}
+    prefs = db.settings()
+    repeats = {
+        str(r[0]): r[1]
+        for r in db.get_db().execute(
+            """SELECT number,repeats FROM tickets JOIN service ON service.ticket=tickets.id WHERE status='called' AND repeats>0"""
+        )
+    }
+    return {
+        "calls": snapshot["calls"],
+        "repeats": repeats,
+        "announcement": prefs["announcement"],
+        "prefix": prefs["prefix"],
+        "theme": prefs["theme"],
+        "logo": prefs["logo"],
+        "organization": prefs["title"] or name,
+    }, {"X-Ticket-Series": str(snapshot["series"])}
 
 
 @bp.get("/ticket")
@@ -166,6 +215,10 @@ def ticket_data():
         abort(401, "This ticket link is invalid or expired. Please ask reception for help.")
     if name:
         row["organization"] = name
+    if request.headers.get("X-Ticket-Details") == "1":
+        from .workspace import details
+
+        details(token, row, name)
     return row
 
 
@@ -176,7 +229,9 @@ def ticket_push():
         return push.settings(token, request.headers.get("X-Subscription-ID"))
     body = request.get_json(silent=True)
     push.update(
-        token, body, remove=request.method == "DELETE",
+        token,
+        body,
+        remove=request.method == "DELETE",
         existing_only=request.if_match.star_tag,
     )
     return "", 204
@@ -191,17 +246,24 @@ def staff_queue():
 def reset_numbering():
     data = staff_data()
     state = data.get("numbering")
-    if (data.get("confirm") is not True or not isinstance(state, dict)
-            or set(state) != {"series", "next_number"}
-            or any(type(value) is not int or value < 0 for value in state.values())):
+    if (
+        data.get("confirm") is not True
+        or not isinstance(state, dict)
+        or set(state) != {"series", "next_number"}
+        or any(type(value) is not int or value < 0 for value in state.values())
+    ):
         abort(400, "Invalid request.")
     return db.reset_numbering(state)
 
 
 @bp.post("/api/staff/tickets")
 def issue():
-    category = staff_data().get("category")
-    number, token = db.issue(category)
+    from .workspace import entitlement
+
+    entitlement(g.actor["valid_until"])
+    data = staff_data()
+    category = data.get("category")
+    number, token = db.issue(category, priority=data.get("priority") is True)
     if g.actor["org"] != directory.LOCAL:
         token = g.actor["org"] + "." + token
     origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
@@ -209,6 +271,7 @@ def issue():
     # Keep the bearer link inside the no-store response. No QR service or URL logs.
     return {
         "number": number,
+        "prefix": db.settings()["prefix"],
         "category": category or "Normal",
         "link": link,
         "qr": segno.make_qr(link, error="m").png_data_uri(scale=6),
@@ -261,4 +324,41 @@ def close(ticket_id):
         db.close_ticket(ticket_id)
     except LookupError:
         abort(404, "Ticket not found.")
+    return "", 204
+
+
+@bp.post("/api/staff/tickets/<int:ticket_id>/<any(recall,missed,restore):action>")
+def service_action(ticket_id, action):
+    validate_id(ticket_id)
+    if action == "missed":
+        try:
+            db.close_ticket(ticket_id, missed=True)
+        except LookupError:
+            abort(404)
+        return "", 204
+    with db.get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if action == "recall":
+            changed = conn.execute(
+                """UPDATE service SET repeats=repeats+1 WHERE ticket=?
+                      AND EXISTS(SELECT 1 FROM tickets WHERE id=? AND status='called')""",
+                (ticket_id, ticket_id),
+            )
+        else:
+            changed = conn.execute(
+                """UPDATE service SET outcome=NULL,repeats=0,operator=NULL,desk=NULL
+                WHERE ticket=? AND outcome='missed' AND EXISTS(
+                SELECT 1 FROM tickets t JOIN counters c ON c.category=t.category AND c.slot IS NOT NULL
+                WHERE t.id=? AND t.series=(SELECT series FROM ticket_numbering))""",
+                (ticket_id, ticket_id),
+            )
+            if changed.rowcount:
+                conn.execute("DELETE FROM calls WHERE ticket_id=?", (ticket_id,))
+                conn.execute(
+                    "UPDATE tickets SET status='waiting',updated_at=unixepoch() WHERE id=?",
+                    (ticket_id,),
+                )
+        if not changed.rowcount:
+            abort(409, "Ticket changed or no matching counter is available.")
+        db.record(conn, action, ticket_id)
     return "", 204

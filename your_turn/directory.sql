@@ -40,3 +40,21 @@ CREATE TABLE IF NOT EXISTS events (
     created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 CREATE INDEX IF NOT EXISTS recent_events ON events(org,id);
+
+CREATE TABLE IF NOT EXISTS plans(
+ name TEXT PRIMARY KEY, seats INTEGER NOT NULL, branches INTEGER NOT NULL,
+ price INTEGER NOT NULL DEFAULT 0, days INTEGER NOT NULL DEFAULT 30);
+INSERT OR IGNORE INTO plans(name,seats,branches) VALUES ('Trial',5,1),('Standard',20,5),('Plus',100,25);
+CREATE TABLE IF NOT EXISTS registrations(
+ id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, contact TEXT NOT NULL,
+ created INTEGER NOT NULL DEFAULT (unixepoch()));
+CREATE TABLE IF NOT EXISTS invoices(
+ id TEXT PRIMARY KEY, org TEXT NOT NULL REFERENCES organizations(id), plan TEXT NOT NULL,
+ amount INTEGER NOT NULL, days INTEGER NOT NULL, created INTEGER NOT NULL DEFAULT (unixepoch()),
+ checkout TEXT UNIQUE, paid INTEGER, reference TEXT UNIQUE, attempt INTEGER NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX IF NOT EXISTS one_unpaid ON invoices(org) WHERE paid IS NULL;
+CREATE TABLE IF NOT EXISTS support(
+ id INTEGER PRIMARY KEY, org TEXT NOT NULL REFERENCES organizations(id), message TEXT NOT NULL,
+ reply TEXT, created INTEGER NOT NULL DEFAULT (unixepoch()));
+
+CREATE TABLE IF NOT EXISTS worker_status(id INTEGER PRIMARY KEY, maintenance INTEGER);

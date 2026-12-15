@@ -1,0 +1,6 @@
+{% extends 'console.html' %}{% block title %}Plan and support{% endblock %}{% block console %}
+<p class="eyebrow">{{g.actor.name}}</p><h1>Plan &amp; support</h1>
+<p>{{g.actor.tier}} · {{utc(g.actor.valid_until)}} UTC</p>
+<div class="metrics">{% for p in plans %}<div class="panel"><strong>{{p.name}}</strong><p>{{p.seats}} accounts per location · {{p.branches}} branches</p>
+<p>{{ 'INR ' ~ p.price if p.price else 'Free' if p.name=='Trial' else 'Contact support' }} · {{p.days}} days</p></div>{% endfor %}</div>
+{% include 'ledger.html' %}{% endblock %}

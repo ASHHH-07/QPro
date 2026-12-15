@@ -64,3 +64,28 @@ CREATE TABLE IF NOT EXISTS pending_alerts (
     subscription_id INTEGER NOT NULL REFERENCES push_subscriptions(id) ON DELETE CASCADE,
     PRIMARY KEY (call_id, subscription_id)
 );
+
+CREATE TABLE IF NOT EXISTS preferences (
+ id INTEGER PRIMARY KEY CHECK(id=1), title TEXT NOT NULL DEFAULT '', logo TEXT DEFAULT '',
+ prefix TEXT DEFAULT '', announcement TEXT DEFAULT '', zone TEXT DEFAULT 'Asia/Kolkata',
+ opens TEXT DEFAULT '', closes TEXT DEFAULT '', holidays TEXT DEFAULT '',
+ self_service INTEGER DEFAULT 0, automatic INTEGER DEFAULT 0, last_day TEXT DEFAULT '',
+ retention INTEGER DEFAULT 0, theme TEXT DEFAULT 'jade'
+);
+INSERT OR IGNORE INTO preferences(id) VALUES(1);
+
+CREATE TABLE IF NOT EXISTS service (
+ ticket INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+ priority INTEGER NOT NULL DEFAULT 0, issuer TEXT, operator TEXT, desk TEXT,
+ outcome TEXT, rating INTEGER, repeats INTEGER NOT NULL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS activity (
+ id INTEGER PRIMARY KEY, at INTEGER DEFAULT (unixepoch()), actor TEXT NOT NULL, action TEXT NOT NULL,
+ item TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ticket_dates ON tickets(issued_at);
+
+CREATE TABLE IF NOT EXISTS join_requests(
+ digest BLOB PRIMARY KEY, issued_at INTEGER NOT NULL DEFAULT (unixepoch()));
+CREATE TABLE IF NOT EXISTS issued_ids(
+ id INTEGER PRIMARY KEY CHECK(id=1), last_id INTEGER NOT NULL);
+INSERT OR IGNORE INTO issued_ids SELECT 1,coalesce(max(id),0) FROM tickets;

@@ -18,13 +18,22 @@ function setupTicket(page) {
     const update = region.firstElementChild.cloneNode(true);
     const status = update.querySelector("#status");
     const message = update.querySelector("#message");
-    heading.textContent = ticket ? t("Ticket") + " " + ticket.number : t("Your ticket");
+    heading.textContent = ticket ? t("Ticket") + " " + (ticket.prefix || "") + ticket.number : t("Your ticket");
     const org = page.querySelector("#ticket-organization");
     org.hidden = !ticket?.organization;
     org.textContent = ticket?.organization || "";
     page.querySelector("#ticket-category").textContent = ticket ? categoryLabel(ticket.category) : "";
     update.querySelector("#spoken-number").textContent = ticket ? heading.textContent + ". " : "";
     page.dataset.state = ticket?.status ?? "";
+    const estimate = page.querySelector("#estimate");
+    estimate.hidden = ticket?.status !== "waiting";
+    estimate.textContent = estimate.hidden ? "" : t("Ahead in your category") + " · " + ticket.ahead +
+      (ticket.minutes == null ? "" : " · " + t("Estimated wait") + " " + ticket.minutes + " min");
+    page.querySelector(".cancel-visit").hidden = estimate.hidden;
+    page.querySelector("#rating").hidden = ticket?.status !== "closed" || Boolean(ticket.rating);
+    const logo = page.querySelector(".org-logo");
+    logo.hidden = !ticket?.logo;
+    if (ticket?.logo) logo.src = ticket.logo;
     if (!token) {
       status.textContent = t("Open ticket");
       message.textContent = t("Copy the link from your browser to open this ticket here.");
@@ -38,6 +47,9 @@ function setupTicket(page) {
       const destination = ticket.counter_name ? ticket.counter_name + " (" + numbered + ")" : numbered;
       status.textContent = t("Go to {destination}", { destination });
       message.textContent = t("You’ve been called. Please have your ticket ready.");
+    } else if (ticket.status === "cancelled" || ticket.status === "missed") {
+      status.textContent = t(ticket.status === "missed" ? "Missed call" : "Cancelled");
+      message.textContent = ticket.status === "missed" ? t("Please contact reception.") : "";
     } else if (ticket.status === "closed") {
       status.textContent = t("Closed");
       message.textContent = t("Your visit at the counter is complete.");
@@ -78,16 +90,35 @@ function setupTicket(page) {
   }
   if (!ticketKey.test(token)) return invalid();
   display();
-  watch(page.dataset.ticket, {
-    options: { headers: { Authorization: `Bearer ${token}` }, credentials: "omit" },
+  const refresh = watch(page.dataset.ticket, {
+    options: { headers: { "X-Ticket-Details": "1", Authorization: `Bearer ${token}` }, credentials: "omit" },
     unauthorized: invalid,
     render(data) {
       // Leave the live region alone on unchanged polls.
-      if (ticket?.status === data.status && ticket.counter === data.counter) return;
+      if (JSON.stringify(ticket) === JSON.stringify(data)) return;
       ticket = data;
       display();
       alerts(ticket.status === "waiting");
     },
+  });
+  async function change(data) {
+    const result = page.querySelector("#visitor-result");
+    try {
+      const response = await fetch("/api/ticket/action", { method: "PUT", credentials: "omit", redirect: "error",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(data), signal: AbortSignal.timeout(10000) });
+      result.textContent = response.ok ? (data.rating ? t("Thank you for your feedback.") : "") : "The ticket changed. Check its status.";
+    } catch {
+      result.textContent = "Could not confirm the change. Refresh to check.";
+    }
+    refresh();
+  }
+  page.querySelector(".cancel-visit").addEventListener("click", () => {
+    if (window.confirm(t("Cancel this ticket and leave the queue?"))) change({ action: "cancel" });
+  });
+  page.querySelector("#rating").addEventListener("submit", event => {
+    event.preventDefault();
+    change({rating: Number(page.querySelector("#score").value)});
   });
 }
 

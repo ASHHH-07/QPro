@@ -1,5 +1,17 @@
 # QPro progress
 
+## Product review on 15 December 2026
+
+- [x] Phase 5 — sign-in protection, recovery, sessions, permissions and backups.
+- [x] Phase 6 — organization profiles, independent branches and schedules.
+- [x] Phase 7 — operational reports and downloads.
+- [x] Phase 8 — visitor check-in, waiting estimates, cancellations and recall.
+- [x] Phase 9 — registration, plans, renewal, invoicing and support.
+- [x] Phase 10 — release checks, single-host release automation and health monitoring implemented. See [the walkthrough](REVIEW.md).
+- [x] All 48 backend tests passed, including recovery, tenant boundaries, issuing 40 tickets across eight threads, encrypted restore and signed payment replay. Chrome verified the mobile visitor journey, keyboard-accessible reports, organization controls and local HTTPS restart.
+- [x] Verified both local backups in temporary restore directories. All eight tickets, eight calls, two counters, original accounts and numbering survived the upgrade. The original app runs on loopback port 5000. The isolated review app runs on 5055 with five tested logins.
+- [ ] Owner review and merge. Public hosting, live provider onboarding, operator sign-off, external security and legal review, and real device checks remain outside the local release.
+
 **Multi-organization review** — 15 December 2026. See [workspace setup and verification](WORKSPACES.md). The new branch runs locally and is awaiting review before merge.
 
 **Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).

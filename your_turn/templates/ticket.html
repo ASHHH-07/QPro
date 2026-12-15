@@ -10,6 +10,7 @@
 <main class="personal panel" data-ticket="{{ url_for('.ticket_data') }}">
   <div class="stub">
     <p class="eyebrow" id="ticket-organization" dir="auto" hidden></p>
+    <img class="org-logo" hidden alt="">
     <h1 id="ticket-number">Your ticket</h1>
     <div id="ticket-category"></div>
   </div>
@@ -28,6 +29,14 @@
       </button>
       <p id="alert-message" role="status"></p>
     </div>
+    <p id="estimate" hidden></p>
+    <button type="button" class="cancel-visit" data-t hidden>Cancel my ticket</button>
+    <form id="rating" hidden><label for="score" data-t>How was the service?</label>
+      <select class="category-select" id="score" required><option value="" data-t>Choose a rating</option>
+      {% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} / 5</option>{% endfor %}</select>
+      <button data-t>Submit rating</button>
+    </form>
+    <p id="visitor-result"></p>
     <form id="open-ticket" hidden>
       <label for="private-link" data-t>Paste your private ticket link</label>
       <input id="private-link" type="url" dir="ltr" autocomplete="off" required>

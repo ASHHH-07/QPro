@@ -14,7 +14,9 @@ from . import accounts, db, directory, push, routes
 def local_secret(directory, name):
     path = directory / name
     if not path.exists():
-        with path.open("x", encoding="ascii") as file:
+        with open(
+            path, "x", encoding="ascii", opener=lambda p, flags: os.open(p, flags, 0o600)
+        ) as file:
             file.write(secrets.token_urlsafe(32))
     value = path.read_text(encoding="ascii").strip()
     if not value:
@@ -50,16 +52,27 @@ def configure_origin(app, origin):
 
 def create_app(test_config=None, *, data_dir=None, public_origin=None):
     app = Flask(
-        __name__, instance_relative_config=True,
+        __name__,
+        instance_relative_config=True,
         instance_path=str(Path(data_dir).resolve()) if data_dir else None,
     )
     instance = Path(app.instance_path)
     app.config.from_mapping(
         LANGUAGES={
-            "en": "English", "hi": "हिन्दी", "ml": "മലയാളം", "ta": "தமிழ்",
-            "kn": "ಕನ್ನಡ", "te": "తెలుగు", "mr": "मराठी", "bn": "বাংলা",
-            "fr": "Français", "de": "Deutsch", "es": "Español",
-            "pt": "Português", "it": "Italiano", "ar": "العربية",
+            "en": "English",
+            "hi": "हिन्दी",
+            "ml": "മലയാളം",
+            "ta": "தமிழ்",
+            "kn": "ಕನ್ನಡ",
+            "te": "తెలుగు",
+            "mr": "मराठी",
+            "bn": "বাংলা",
+            "fr": "Français",
+            "de": "Deutsch",
+            "es": "Español",
+            "pt": "Português",
+            "it": "Italiano",
+            "ar": "العربية",
         },
         DATABASE=instance / "queue.sqlite3",
         SECRET_KEY=os.environ.get("YOUR_TURN_SECRET_KEY"),
@@ -102,4 +115,20 @@ def create_app(test_config=None, *, data_dir=None, public_origin=None):
     app.cli.add_command(push.send_alerts)
     app.register_blueprint(routes.bp)
     app.register_blueprint(accounts.bp)
+    from . import security
+
+    app.register_blueprint(security.bp)
+    from . import (
+        reports,  # noqa: F401
+        workspace,
+    )
+
+    app.register_blueprint(workspace.bp)
+    from . import business
+
+    app.register_blueprint(business.bp)
+    from . import maintenance
+
+    app.cli.add_command(maintenance.backup)
+    app.cli.add_command(maintenance.restore_command)
     return app

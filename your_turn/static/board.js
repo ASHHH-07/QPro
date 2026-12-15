@@ -9,19 +9,28 @@ export function setupBoard(board) {
   const numbers = () => Array.from(rows.children, row => Number(row.dataset.number));
   // The HTML snapshot is the baseline. Existing calls are never replayed on
   // reload, language change, reconnect, or when the operator unmutes.
-  function render({ calls }, headers) {
+  let lastRepeats = {};
+  let prefix = "";
+  function render({ calls, repeats = {}, prefix: newPrefix = "" }, headers) {
     // A hidden display may miss the empty queue between two identical numbers.
     const series = headers.get("X-Ticket-Series") || "0";
     const sameSeries = rows.dataset.series === series;
     const previous = numbers();
-    if (sameSeries && previous.join() === calls.map(call => call.number).join()) return;
+    if (!initial && sameSeries) {
+      for (const call of calls) {
+        if (previous.includes(call.number) && repeats[call.number] > (lastRepeats[call.number] || 0)) speak(call);
+      }
+    }
+    lastRepeats = repeats;
+    if (sameSeries && prefix === newPrefix && previous.join() === calls.map(call => call.number).join()) return;
+    prefix = newPrefix;
     rows.dataset.series = series;
     const active = new Set(sameSeries ? previous : []);
     rows.replaceChildren(...calls.map(call => {
       const row = board.querySelector("template").content.firstElementChild.cloneNode(true);
       row.dataset.number = call.number;
       const [ticket, counter] = row.querySelectorAll("b");
-      ticket.textContent = call.number;
+      ticket.textContent = prefix + call.number;
       counter.textContent = call.counter;
       const name = row.querySelector(".custom-name");
       name.hidden = !call.counter_name;
@@ -39,6 +48,8 @@ export function setupBoard(board) {
   const key = location.hash.slice(1);
   function unavailable() {
     rows.replaceChildren();
+    board.querySelector(".org-logo").hidden = true;
+    board.querySelector("#announcement").textContent = "";
     board.querySelector(".empty").hidden = true;
     board.querySelector(".eyebrow").textContent = "";
     const heading = board.querySelector("h1");
@@ -51,7 +62,14 @@ export function setupBoard(board) {
     options: initial ? { credentials: "omit", headers: { Authorization: "Bearer " + key } } : {},
     unauthorized: unavailable,
     render(data, headers) {
-      if (data.organization) board.querySelector(".eyebrow").textContent = data.organization;
+      if (data.organization) {
+        board.querySelector(".eyebrow").textContent = data.organization;
+        board.dataset.theme = data.theme;
+        board.querySelector("#announcement").textContent = data.announcement || "";
+        const logo = board.querySelector(".org-logo");
+        logo.hidden = !data.logo;
+        if (data.logo && logo.src !== data.logo) logo.src = data.logo;
+      }
       render(data, headers);
       initial = false;
     },

@@ -18,7 +18,7 @@ def bearer(token):
     return {"Authorization": "Bearer " + token}
 
 
-class OrganizationTests(QueueCase):
+class OrganizationCase(QueueCase):
     def setUp(self):
         super().setUp()
         self.password = secrets.token_urlsafe()
@@ -72,6 +72,8 @@ class OrganizationTests(QueueCase):
         self.assertEqual(response.status_code, 201)
         return response.json["number"], urlsplit(response.json["link"]).fragment
 
+
+class OrganizationTests(OrganizationCase):
     def test_roles_and_invitation_boundary(self):
         request = self.form(self.root, "/platform", code="north", name="North")
         code = self.invite_code(request)

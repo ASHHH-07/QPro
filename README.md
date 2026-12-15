@@ -4,9 +4,13 @@ QPro helps people take a number and find the right counter when called. Each ser
 
 Android notifications passed both the USB test and the public HTTPS retest. The two-ticket browser rehearsal also passed. See the [progress tracker](PROGRESS.md) for the remaining operator check and device details.
 
+## Review the finished branch
+
+Run `.\.venv\Scripts\python.exe -m your_turn.review` after installing the requirements. Open [the isolated preview](http://127.0.0.1:5055/login) and use the private sign-ins in `instance/review/logins.txt`. The preview includes two fictional queues and 14 days of history. See the [review walkthrough and release instructions](REVIEW.md).
+
 ## Manage organizations
 
-See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages organizations and plan labels. Each organization has an independent desk, team, display link and ticket sequence. Existing accounts use the organization code `local`.
+See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, subscription plans, billing and business support. Each organization has an independent desk, team, display link and ticket sequence. Existing accounts use the organization code `local`.
 
 Open **Room display** from the signed-in desk. The old public board stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
 
@@ -39,7 +43,7 @@ Choose **Cancel** or press Escape to leave the numbering unchanged. The reset is
 
 1. On the staff desk, use the pencil on an idle counter or choose **Add counter**. Set **Category** to **Normal**, **Homeo**, an existing category or **+ New category**. Save the change.
 2. Choose a category beside **Issue ticket**. Only categories served by current counters appear here. A single category is selected automatically. With multiple categories, choose one for each visitor.
-3. Each **Call next** button takes the oldest ticket for that counter’s category. Two counters assigned to Homeo share the same Homeo queue. The waiting list marks the next ticket in each category.
+3. Each **Call next** button takes priority tickets first, then the oldest ordinary ticket in that counter’s category. Two counters assigned to Homeo share the same Homeo queue. The waiting list marks the next ticket in each category.
 
 For example, if Ticket 1 is Normal and Ticket 2 is Homeo, the Homeo counter calls Ticket 2. Ticket 1 remains first for Normal. Ticket numbers are unique across the desk between resets. The last counter serving a category cannot be removed or reassigned while anyone is waiting for it.
 

@@ -1,0 +1,18 @@
+<section class="panel"><h2>Invoices</h2>
+{% if not can_pay %}<p>Online payments are not configured. Contact the platform team to arrange offline payment.</p>{% endif %}
+{% for inv in invoices %}<div class="entry">
+<div class="workspace-head"><div><strong>{{inv.code}} · {{inv.plan}} · INR {{inv.amount}}</strong><p>{{utc(inv.created)}} · {{'Paid ' ~ utc(inv.paid) if inv.paid else 'Awaiting payment'}}</p></div><a class="link-button" href="/invoices/{{inv.id}}">Invoice PDF</a></div>
+{% if not inv.paid %}
+{% if g.actor.role=='super' and not inv.checkout %}<details><summary>Record verified payment or void</summary>
+<form method="post" action="/business/settle/{{inv.id}}">{{csrf()}}
+<p>Confirm only after independently verifying payment. Do not enter bank details.</p>
+<label>Transaction reference<input name="reference" maxlength="64"></label>
+<label>Type {{inv.code}} to confirm<input name="confirm" required></label>
+<div class="buttons"><button name="action" value="paid">Confirm offline payment</button><button name="action" value="void" class="danger">Void unpaid invoice</button></div>
+</form></details>
+{% elif g.actor.role!='super' and can_pay %}<form method="post" action="/billing/checkout/{{inv.id}}">{{csrf()}}<button class="primary">Pay with Stripe</button></form>{% endif %}{% endif %}</div>
+{% else %}<p>No invoices yet.</p>{% endfor %}</section>
+<section class="panel"><h2>Support</h2><p>Business questions only. Never include passwords, ticket links or visitor information.</p>
+{% if g.actor.role!='super' %}<form method="post" action="/billing">{{csrf()}}<label>Request<input name="message" required minlength="5" maxlength="500"></label><button>Send to platform team</button></form>{% endif %}
+{% for s in support %}<div class="entry"><strong>{{s.code}} · {{utc(s.created)}}</strong><p>{{s.message}}</p>
+{% if s.reply %}<p>Reply · {{s.reply}}</p>{% elif g.actor.role=='super' %}<form method="post" action="/business/reply">{{csrf()}}<input type="hidden" name="id" value="{{s.id}}"><label>Response<input name="message" minlength="5" maxlength="500" required></label><button>Reply</button></form>{% else %}<p>Awaiting reply</p>{% endif %}</div>{% endfor %}</section>

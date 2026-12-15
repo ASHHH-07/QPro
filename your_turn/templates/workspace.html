@@ -1,0 +1,41 @@
+{% extends "console.html" %}{% block title %}Workspace{% endblock %}
+{% block console %}
+<div class="workspace-head"><div><p class="eyebrow">{{ g.actor.code }} · {{ g.actor.tier }}</p>
+<h1>{{ g.actor.name }}</h1><p>Set up this location and its visitor experience.</p></div>
+{% if g.actor.home!=g.actor.org %}<form method="post" action="/switch">{{ csrf() }}<button>Return to main location</button></form>
+{% elif owner %}<a class="link-button" href="/billing">Plan &amp; support →</a>{% endif %}</div>
+<div class="split">
+<form method="post" enctype="multipart/form-data" class="panel">{{ csrf() }}
+<h2>Visitor experience</h2>
+<label>Display name<input name="title" value="{{ prefs.title or g.actor.name }}" required maxlength="32"></label>
+<div class="fields"><label>Ticket prefix<input name="prefix" value="{{ prefs.prefix }}" pattern="[A-Za-z0-9\-]{0,6}" maxlength="6" placeholder="A-"></label>
+<label>Display theme<select class="category-select" name="theme">{% for t in ('jade','ocean','plum') %}<option value="{{ t }}" {% if t==prefs.theme %}selected{% endif %}>{{ t.title() }}</option>{% endfor %}</select></label></div>
+<label>Room display message<input name="announcement" maxlength="120" value="{{ prefs.announcement }}"></label>
+<label>Logo · PNG or JPEG under 500 KB<input name="logo" type="file" accept="image/png,image/jpeg"></label>
+{% if prefs.logo %}<img class="org-logo" src="{{ prefs.logo }}" alt=""><label class="check"><input type="checkbox" name="clear_logo">Remove logo</label>{% endif %}
+<h2 class="subsection">Schedule</h2>
+<label>Time zone<input name="zone" value="{{ prefs.zone }}" required></label>
+<div class="fields"><label>Online opening time<input type="time" name="opens" value="{{ prefs.opens }}"></label><label>Closing time<input type="time" name="closes" value="{{ prefs.closes }}"></label></div>
+<p>Leave both times blank to allow check-in all day.</p>
+<label>Holidays<input name="holidays" value="{{ prefs.holidays }}" placeholder="YYYY-MM-DD, YYYY-MM-DD"></label>
+<label class="check"><input type="checkbox" name="self_service" {% if prefs.self_service %}checked{% endif %}>Allow self-service check-in by QR code</label>
+<label class="check"><input type="checkbox" name="automatic" {% if prefs.automatic %}checked{% endif %}>Restart at Ticket 1 each new day once the queue is empty</label>
+<label>Keep finished visits and desk activity<select name="retention" class="category-select">{% for n in [0,30,90,365] %}<option value="{{n}}" {% if prefs.retention==n %}selected{% endif %}>{{ n|string+' days' if n else 'Until manually removed' }}</option>{% endfor %}</select></label>
+<p>Shortening retention permanently removes older completed visits and their reports during scheduled maintenance.</p>
+<button class="primary">Save workspace</button>
+</form>
+<div>
+<section class="panel"><h2>Self check-in</h2>
+{% if prefs.self_service %}<img class="setup-qr" src="{{ qr }}" alt="Visitor check-in QR code"><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a>
+<a class="activate" href="{{ qr }}" download="{{ g.actor.code }}-check-in.png">Download QR code</a>
+{% else %}<p>Enable check-in and save to get a printable QR code. Visitors can choose a service without an account.</p>{% endif %}</section>
+{% if owner %}<section class="panel"><h2>Branches</h2><p>Each branch has an independent team, queue and room display.</p>
+{% for b in branches %}<form class="entry" method="post" action="/switch">{{ csrf() }}
+<h3>{{ b.name }}</h3><p>{{ b.code }}</p><input type="hidden" name="branch" value="{{ b.code }}"><div class="buttons">
+<button>Open desk</button><button name="action" value="invite">Replace unclaimed invitation</button></div></form>{% endfor %}
+<form method="post" action="/branch" class="entry">{{ csrf() }}
+<label>Branch name<input name="name" required maxlength="32"></label>{{ identity("code","Branch login code") }}
+<button class="primary">Create branch</button></form></section>{% endif %}
+<section class="panel"><h2>Data management</h2><p>Delete completed visits older than the selected date. The last 24 hours and all open tickets are protected.</p>
+<details><summary>Remove historical records</summary><form action="/purge" method="post">{{ csrf() }}<label>Before<input type="date" name="before" required></label><label>Type {{ g.actor.code }} to confirm<input name="confirm" required></label><button class="danger">Permanently delete</button></form></details></section>
+</div></div>{% endblock %}

@@ -8,12 +8,12 @@
     <dl>
       <dt data-t>Organization code</dt><dd id="org-code">{{ organization }}</dd>
       <dt data-t>Username</dt><dd id="invite-user">{{ username }}</dd>
-      <dt data-t>Activation page</dt><dd>{{ config.PUBLIC_ORIGIN or request.host_url.rstrip('/') }}{{ url_for('.activate') }}</dd>
+      <dt data-t>Activation page</dt><dd>{{ config.PUBLIC_ORIGIN or request.host_url.rstrip('/') }}{{ url_for('accounts.activate') }}</dd>
     </dl>
     <label for="invite" data-t>Setup code</label>
     <input id="invite" readonly dir="ltr" value="{{ code }}" autocomplete="off">
     <button class="primary" id="copy-invite" data-t>Copy setup code</button>
     <p role="status" id="copied"></p>
-    <a class="activate" href="{{ url_for('.platform' if g.actor.role == 'super' else '.team') }}" data-t>Done</a>
+    <a class="activate" href="{{ url_for('accounts.platform' if g.actor.role == 'super' else 'workspace.workspace' if request.blueprint=='workspace' else 'accounts.team') }}" data-t>Done</a>
   </section>
 {% endblock %}

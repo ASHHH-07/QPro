@@ -4,7 +4,7 @@
 <main class="login panel">
   <img class="scene" src="{{ url_for('static', filename='reception.svg') }}" alt="">
   <form method="post">
-    <p class="eyebrow">QPro</p>
+    <p class="eyebrow">QPro · Workspaces</p>
     <h1 data-t>Staff sign-in</h1>
     <p data-t>Sign in to manage the waiting list and counters.</p>
     {% if error %}<p class="error" role="alert" data-t>{{ error }}</p>{% endif %}
@@ -15,8 +15,15 @@
     <input id="username" name="username" autocomplete="username" required>
     <label for="password" data-t>Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <details class="otp"><summary>Two-factor authentication</summary>
+      <label for="otp">Authenticator code</label>
+      <input id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+    </details>
     <button class="primary"><span data-t>Sign in</span> {{ icon('arrow') }}</button>
     <a class="activate" href="{{ url_for('accounts.activate') }}" data-t>Activate an invitation</a>
+    <a class="activate" href="/recover">Forgot your password?</a>
+    <a class="activate" href="/register">Register an organization</a>
+    <a class="activate" href="/policies">Privacy &amp; terms</a>
   </form>
 </main>
 {% endblock %}

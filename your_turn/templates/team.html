@@ -1,15 +1,23 @@
 {% extends "console.html" %}
 {% block title %}Team{% endblock %}
+{% macro permissions(values) %}
+<fieldset class="options"><legend>Staff permissions</legend>
+<input type="hidden" name="controls" value="1">
+{% for key,label in [('issue','Issue tickets'),('serve','Call and close'),('manage','Edit counters'),('reset','Reset numbering')] %}
+<label><input type="checkbox" name="grant" value="{{ key }}" {% if key in values %}checked{% endif %}> {{ label }}</label>
+{% endfor %}</fieldset>{% endmacro %}
 {% block console %}
   <p class="eyebrow"><span data-t>Organization Admin</span> · {{ g.actor.code }}</p>
   <h1><bdi>{{ g.actor.name }}</bdi></h1>
-  <p data-t>Staff can issue and call tickets, manage counters and reset numbering.</p>
+  <p>Grant each staff member only the permissions they need. Changes end their sessions.</p>
   <div class="admin-grid">
     <section class="panel">
       <h2 data-t>Invite staff</h2>
       <form method="post">
         {{ csrf() }}
         {{ identity("username", "Username") }}
+        {% if g.actor.username=='admin' %}<label>Role<select class="category-select" name="role"><option value="staff">Staff</option><option value="admin">Administrator · all permissions</option></select></label>{% endif %}
+        {{ permissions(['issue','serve']) }}
         <button class="primary" data-t>Create invitation</button>
       </form>
     </section>
@@ -21,19 +29,23 @@
           <h3>{{ person.username }}</h3>
           <span class="badge {{ 'free' if person.claimed else 'busy' }}" data-t>{{ 'Disabled' if not person.enabled else 'Active' if person.claimed else 'Invited' if person.pending else 'Expired' }}</span>
         </div>
+        <p>{{ person.role|title }} · {{ person.permissions if person.role=='staff' else 'Full branch access' }}</p>
+        {% if person.role=='staff' or g.actor.username=='admin' %}
         <details>
           <summary><span data-t>Manage</span> {{ person.username }}</summary>
           <form method="post" action="{{ url_for('.member', account=person.id) }}">
             {{ csrf() }}
-            <p data-t>Both actions sign this person out and cancel their current credentials.</p>
+            <p>Changes end all sessions. New invitations and disabling access also remove previous credentials.</p>
+            {% if person.role=='staff' %}{{ permissions(person.permissions.split(',')) }}{% endif %}
             <label for="confirm-{{ person.id }}" data-t>Type the username to confirm</label>
             <input id="confirm-{{ person.id }}" name="confirm" required autocomplete="off">
             <div class="buttons">
+              {% if person.role=='staff' %}<button name="action" value="permissions">Save permissions</button>{% endif %}
               <button name="action" value="invite" data-t>Create new invitation</button>
               {% if person.enabled %}<button class="danger" name="action" value="disable" data-t>Disable access</button>{% endif %}
             </div>
           </form>
-        </details>
+        </details>{% endif %}
       </article>
       {% else %}<p data-t>No staff yet. Create the first invitation here.</p>{% endfor %}
     </section>
