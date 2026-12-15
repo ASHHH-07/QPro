@@ -107,5 +107,13 @@
   "Invalid counter settings.": "কাউন্টারের সেটিংস ভুল।",
   "Invalid request.": "অনুরোধ সঠিক নয়।",
   "Ticket not found.": "টিকিট পাওয়া যায়নি।",
-  "Call visitors in order of arrival within each category.": "প্রতিটি বিভাগে আসার ক্রমে ডাকুন।"
+  "Call visitors in order of arrival within each category.": "প্রতিটি বিভাগে আসার ক্রমে ডাকুন।",
+  "Next ticket": "পরবর্তী টিকিট",
+  "Reset numbering": "নম্বর রিসেট করুন",
+  "Reset ticket numbers?": "টিকিট নম্বর রিসেট করবেন?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "পরবর্তী টিকিট নম্বর হবে 1। কাউন্টার, বিভাগ ও আগের টিকিট অপরিবর্তিত থাকবে।",
+  "Yes, reset": "হ্যাঁ, রিসেট করুন",
+  "Numbering reset.": "নম্বর রিসেট হয়েছে।",
+  "Close all waiting and active tickets before resetting.": "রিসেট করার আগে অপেক্ষমাণ ও সক্রিয় সব টিকিটের কাজ শেষ করুন।",
+  "Ticket numbering changed. Please confirm again.": "টিকিট নম্বর বদলেছে। আবার নিশ্চিত করুন।"
 }

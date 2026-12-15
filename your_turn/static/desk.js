@@ -107,6 +107,14 @@ export function setupDesk(page) {
   const showReceipt = setupReceipt();
   const notice = page.querySelector("#notice");
   const section = page.querySelector(".counters");
+  const reset = page.querySelector("#reset-numbering");
+  const resetDialog = document.querySelector("#reset-dialog");
+  const confirmReset = resetDialog.querySelector("#confirm-reset");
+  const cancelReset = resetDialog.querySelector("#cancel-reset");
+  const resetError = resetDialog.querySelector("[role=alert]");
+  const nextNumber = page.querySelector("#next-number");
+  const resetSuccess = page.querySelector("#reset-success");
+  let resetSnapshot;
   const editor = document.querySelector("#counter-editor");
   const input = editor.querySelector("#counter-name");
   const cancel = editor.querySelector("#cancel-counter");
@@ -154,7 +162,23 @@ export function setupDesk(page) {
     target.textContent = error ? t(error) : "";
   }
 
+  function updateReset() {
+    reset.disabled = writing || !connected || !previous;
+    if (!resetDialog.open) return;
+    const busy = previous.waiting.length || previous.counters.some(counter => counter.ticket_id);
+    const changed = resetSnapshot.series !== previous.numbering.series ||
+      resetSnapshot.next_number !== previous.numbering.next_number;
+    const reason = busy ? "Close all waiting and active tickets before resetting." :
+      changed ? "Ticket numbering changed. Please confirm again." : "";
+    const message = t(reason);
+    if (resetError.textContent !== message) resetError.textContent = message;
+    resetError.hidden = !reason;
+    confirmReset.disabled = writing || !connected || Boolean(reason);
+    cancelReset.disabled = writing;
+  }
+
   function enableActions() {
+    updateReset();
     for (const action of page.querySelectorAll("[data-post]")) {
       const empty = action.matches(".call") && !counts.has(action.closest("article").dataset.category);
       const missing = action.id === "issue" && !issueCategory.value;
@@ -197,6 +221,9 @@ export function setupDesk(page) {
       card.remove();
     }
     updateCategories(queue);
+    const next = String(queue.numbering.next_number);
+    if (nextNumber.textContent !== next) nextNumber.textContent = next;
+    if (queue.numbering.next_number !== 1) resetSuccess.hidden = true;
     previous = queue;
     enableActions();
   }
@@ -236,6 +263,8 @@ export function setupDesk(page) {
         error = (await response.json()).error;
       } else if (!response.ok) {
         throw new Error("Action failed");
+      } else if (button === confirmReset) {
+        resetSuccess.hidden = false;
       } else if (button.id === "issue") {
         showReceipt(await response.json());
         if (categories.length > 1) issueCategory.value = "";
@@ -246,10 +275,13 @@ export function setupDesk(page) {
     } catch {
       error = "Could not confirm the action. Check the queue before trying again.";
     } finally {
-      displayError();
       await refresh();
       writing = false;
+      if (button === confirmReset) resetDialog.close();
       enableActions();
+      if (button === confirmReset) reset.focus();
+      // An error must be actionable as soon as it is announced, including Escape.
+      displayError();
       if (button === save && !editor.open) {
         const target = editing.action !== "delete" &&
           section.querySelector(`[data-counter="${editing.counter.id}"] [data-manage="rename"]`);
@@ -318,6 +350,19 @@ export function setupDesk(page) {
       submit(button, { category: button.closest("article").dataset.category });
     } else if (button?.dataset.post) submit(button);
     if (button?.dataset.manage && !button.disabled) openEditor(button);
+  });
+  reset.addEventListener("click", () => {
+    resetSnapshot = previous.numbering;
+    resetSuccess.hidden = true;
+    notice.hidden = true;
+    resetDialog.showModal();
+    updateReset();
+    cancelReset.focus();
+  });
+  cancelReset.addEventListener("click", () => resetDialog.close());
+  resetDialog.addEventListener("cancel", event => { if (writing) event.preventDefault(); });
+  confirmReset.addEventListener("click", () => {
+    submit(confirmReset, { confirm: true, numbering: resetSnapshot });
   });
   cancel.addEventListener("click", () => editor.close());
   editor.addEventListener("close", () => { error = null; });

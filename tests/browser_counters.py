@@ -41,6 +41,7 @@ def check_counters(browser, origin, password):
     save.click()
     expect(dialog.get_by_role("alert")).to_contain_text("already in use")
     desk.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
     desk.locator("#issue").click()
     expect(desk.locator("#receipt")).to_be_visible()
     link = desk.locator("#link").input_value()

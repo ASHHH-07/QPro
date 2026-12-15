@@ -107,5 +107,13 @@
   "Invalid counter settings.": "إعدادات الشباك غير صالحة.",
   "Invalid request.": "طلب غير صالح.",
   "Ticket not found.": "لم يُعثر على التذكرة.",
-  "Call visitors in order of arrival within each category.": "نادِ الزوار حسب ترتيب الوصول في كل فئة."
+  "Call visitors in order of arrival within each category.": "نادِ الزوار حسب ترتيب الوصول في كل فئة.",
+  "Next ticket": "التذكرة التالية",
+  "Reset numbering": "إعادة الترقيم",
+  "Reset ticket numbers?": "هل تريد إعادة ترقيم التذاكر؟",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "سيكون رقم التذكرة التالية 1. لن تتغير الشبابيك أو الفئات أو التذاكر السابقة.",
+  "Yes, reset": "نعم، أعد الترقيم",
+  "Numbering reset.": "تمت إعادة الترقيم.",
+  "Close all waiting and active tickets before resetting.": "أكمل خدمة جميع التذاكر المنتظرة والحالية قبل إعادة الترقيم.",
+  "Ticket numbering changed. Please confirm again.": "تغير ترقيم التذاكر. يرجى التأكيد مجددًا."
 }

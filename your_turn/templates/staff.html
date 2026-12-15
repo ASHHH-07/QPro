@@ -39,7 +39,7 @@
     <span class="badge busy" data-t {% if not c.ticket_id %}hidden{% endif %}>Busy</span>
     <span class="badge free" data-t {% if c.ticket_id %}hidden{% endif %}>Available</span>
     <div class="row active" {% if not c.ticket_id %}hidden{% endif %}>
-      <strong><span data-t>Ticket</span> <b>{{ c.number or '' }}</b></strong>
+      <strong><span data-t>Ticket</span> <b>{{ c.number if c.ticket_id else '' }}</b></strong>
       <span><span data-t>Called</span> <time data-time="{{ c.called_at or '' }}"></time></span>
     </div>
     <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
@@ -74,6 +74,15 @@
   <div class="columns">
     <section class="panel waiting">
       <h2 aria-live="polite" aria-atomic="true"><span data-t>Waiting list</span> <span class="count">{{ waiting | length }}</span></h2>
+      <div class="numbering row">
+        <div role="status" aria-atomic="true">
+          <span id="reset-success" data-t hidden>Numbering reset.</span>
+          <span data-t>Next ticket</span> <strong id="next-number">{{ numbering.next_number }}</strong>
+        </div>
+        <button type="button" id="reset-numbering" aria-haspopup="dialog" disabled>
+          {{ icon('reset') }} <span data-t>Reset numbering</span>
+        </button>
+      </div>
       <ol {% if not waiting %}hidden{% endif %}>
         {% for ticket in waiting %}{{ waiting_row(ticket, loop.first) }}{% endfor %}
       </ol>
@@ -94,6 +103,15 @@
     </section>
   </div>
 </main>
+<dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+  <h2 id="reset-title" data-t>Reset ticket numbers?</h2>
+  <p id="reset-description" data-t>The next ticket will be 1. Counters, categories and past tickets will stay the same.</p>
+  <p class="error" role="alert" hidden></p>
+  <div class="buttons">
+    <button type="button" id="cancel-reset" data-t autofocus>Cancel</button>
+    <button type="button" class="danger" id="confirm-reset" data-post="{{ url_for('.reset_numbering') }}" data-t>Yes, reset</button>
+  </div>
+</dialog>
 <dialog id="counter-editor" aria-labelledby="editor-title">
   <form>
     <h2 id="editor-title"></h2>

@@ -107,5 +107,13 @@
   "Invalid counter settings.": "काउंटर की सेटिंग गलत है।",
   "Invalid request.": "अनुरोध अमान्य है।",
   "Ticket not found.": "टिकट नहीं मिला।",
-  "Call visitors in order of arrival within each category.": "हर श्रेणी में आने के क्रम से बुलाएँ।"
+  "Call visitors in order of arrival within each category.": "हर श्रेणी में आने के क्रम से बुलाएँ।",
+  "Next ticket": "अगला टिकट",
+  "Reset numbering": "नंबर रीसेट करें",
+  "Reset ticket numbers?": "टिकट के नंबर रीसेट करें?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "अगला टिकट 1 होगा। काउंटर, श्रेणियाँ और पुराने टिकट नहीं बदलेंगे।",
+  "Yes, reset": "हाँ, रीसेट करें",
+  "Numbering reset.": "नंबर रीसेट हो गए।",
+  "Close all waiting and active tickets before resetting.": "रीसेट करने से पहले सभी प्रतीक्षारत और सक्रिय टिकटों का काम पूरा करें।",
+  "Ticket numbering changed. Please confirm again.": "टिकट नंबर बदल गए हैं। कृपया फिर से पुष्टि करें।"
 }

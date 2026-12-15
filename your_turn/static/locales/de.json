@@ -107,5 +107,13 @@
   "Invalid counter settings.": "Ungültige Schaltereinstellungen.",
   "Invalid request.": "Ungültige Anfrage.",
   "Ticket not found.": "Ticket nicht gefunden.",
-  "Call visitors in order of arrival within each category.": "Rufen Sie in jeder Kategorie nach Ankunftszeit auf."
+  "Call visitors in order of arrival within each category.": "Rufen Sie in jeder Kategorie nach Ankunftszeit auf.",
+  "Next ticket": "Nächstes Ticket",
+  "Reset numbering": "Nummern zurücksetzen",
+  "Reset ticket numbers?": "Ticketnummern zurücksetzen?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "Das nächste Ticket erhält die Nummer 1. Schalter, Kategorien und bisherige Tickets bleiben erhalten.",
+  "Yes, reset": "Ja, zurücksetzen",
+  "Numbering reset.": "Nummerierung zurückgesetzt.",
+  "Close all waiting and active tickets before resetting.": "Schließen Sie vor dem Zurücksetzen alle wartenden und aktiven Tickets ab.",
+  "Ticket numbering changed. Please confirm again.": "Die Nummerierung hat sich geändert. Bitte erneut bestätigen."
 }

@@ -107,5 +107,13 @@
   "Invalid counter settings.": "தவறான கவுண்டர் அமைப்பு.",
   "Invalid request.": "தவறான கோரிக்கை.",
   "Ticket not found.": "டிக்கெட் கிடைக்கவில்லை.",
-  "Call visitors in order of arrival within each category.": "ஒவ்வொரு பிரிவிலும் வருகை வரிசையில் அழைக்கவும்."
+  "Call visitors in order of arrival within each category.": "ஒவ்வொரு பிரிவிலும் வருகை வரிசையில் அழைக்கவும்.",
+  "Next ticket": "அடுத்த டிக்கெட்",
+  "Reset numbering": "எண்களை மீட்டமை",
+  "Reset ticket numbers?": "டிக்கெட் எண்களை மீட்டமைக்க வேண்டுமா?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "அடுத்த டிக்கெட் எண் 1 ஆக இருக்கும். கவுண்டர்கள், வகைகள் மற்றும் முந்தைய டிக்கெட்டுகள் மாறாது.",
+  "Yes, reset": "ஆம், மீட்டமை",
+  "Numbering reset.": "எண்கள் மீட்டமைக்கப்பட்டன.",
+  "Close all waiting and active tickets before resetting.": "மீட்டமைக்கும் முன் காத்திருக்கும் மற்றும் செயலில் உள்ள அனைத்து டிக்கெட்டுகளையும் முடிக்கவும்.",
+  "Ticket numbering changed. Please confirm again.": "டிக்கெட் எண் மாறிவிட்டது. மீண்டும் உறுதிப்படுத்தவும்."
 }

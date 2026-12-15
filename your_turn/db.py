@@ -28,7 +28,7 @@ def ensure_schema():
     # Upgrade both the two- and eight-language schemas. Rename both sides
     # of the foreign key so pending deliveries survive the migration.
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 2:
+    if version > 3:
         raise RuntimeError("This database requires a newer version of QPro.")
     upgrade_push = version < 2 and db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subscriptions'"
@@ -38,8 +38,38 @@ def ensure_schema():
         ALTER TABLE push_subscriptions RENAME TO old_subscriptions;
         ALTER TABLE pending_alerts RENAME TO old_alerts;
     """ if upgrade_push else ""
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
+    rebuild = bool(columns) and "series" not in columns
+    if rebuild:
+        # Replace the original positive, globally unique number constraint.
+        # Keep every ticket ID so calls and push subscriptions remain linked.
+        category = "category" if "category" in columns else "'Normal' AS category"
+        migrate += f"""
+            CREATE TEMP TABLE saved_tickets AS
+                SELECT id, number, {category}, token_hash, status, issued_at, updated_at, expires_at
+                FROM tickets;
+            DROP TABLE tickets;
+        """
+    try:
+        if rebuild:
+            db.execute("PRAGMA foreign_keys = OFF")
+        _apply_schema(db, migrate, rebuild, upgrade_push)
+    finally:
+        db.execute("PRAGMA foreign_keys = ON")
+
+
+def _apply_schema(db, migrate, rebuild, upgrade_push):
     with db, current_app.open_resource("schema.sql", mode="r") as schema:
         db.executescript("BEGIN IMMEDIATE;\n" + migrate + schema.read())
+        if rebuild:
+            db.execute("""INSERT INTO tickets
+                          (id, number, category, token_hash, status, issued_at, updated_at, expires_at)
+                          SELECT * FROM saved_tickets""")
+            db.execute("DROP TABLE saved_tickets")
+        db.execute("""INSERT OR IGNORE INTO ticket_numbering (id, series, next_number)
+                      SELECT 1, 0, coalesce(max(number), 0) + 1 FROM tickets""")
+        # Upgrade an unused reset from the previous zero-based numbering scheme.
+        db.execute("UPDATE ticket_numbering SET next_number = 1 WHERE next_number = 0")
         if upgrade_push:
             db.execute("INSERT INTO push_subscriptions SELECT * FROM old_subscriptions")
             db.execute("INSERT INTO pending_alerts SELECT * FROM old_alerts")
@@ -50,7 +80,9 @@ def ensure_schema():
                 db.execute(f"ALTER TABLE {table} ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'")
         db.execute("""CREATE INDEX IF NOT EXISTS waiting_by_category
                       ON tickets(category, id) WHERE status = 'waiting'""")
-        db.execute("PRAGMA user_version = 2")
+        if db.execute("PRAGMA foreign_key_check").fetchone():
+            raise sqlite3.IntegrityError("Queue migration would leave broken ticket references")
+        db.execute("PRAGMA user_version = 3")
         # Upgrade the original ID-only table without rewriting foreign keys.
         if "slot" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
             db.execute("ALTER TABLE counters ADD COLUMN slot INTEGER CHECK (slot > 0)")
@@ -174,6 +206,22 @@ def token_hash(token):
     return hashlib.sha256(token.encode("ascii")).digest()
 
 
+def numbering(db):
+    return dict(db.execute("SELECT series, next_number FROM ticket_numbering WHERE id = 1").fetchone())
+
+
+def reset_numbering(expected):
+    # Serialize with issue and call operations across every staff desk.
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM tickets WHERE status IN ('waiting', 'called') LIMIT 1").fetchone():
+            raise QueueConflict("Close all waiting and active tickets before resetting.")
+        if numbering(db) != expected:
+            raise QueueConflict("Ticket numbering changed. Please confirm again.")
+        db.execute("UPDATE ticket_numbering SET series = series + 1, next_number = 1 WHERE id = 1")
+        return numbering(db)
+
+
 def issue(category=None):
     token = secrets.token_urlsafe(32)
     with get_db() as db:
@@ -188,13 +236,14 @@ def issue(category=None):
         ).fetchone():
             raise QueueConflict("Choose an available category.")
         now = int(time.time())
-        number = db.execute(
-            "SELECT coalesce(max(number), 0) + 1 FROM tickets"
-        ).fetchone()[0]
+        state = numbering(db)
+        number = state["next_number"]
+        db.execute("UPDATE ticket_numbering SET next_number = next_number + 1 WHERE id = 1")
         db.execute(
-            """INSERT INTO tickets (number, category, token_hash, issued_at, updated_at, expires_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO tickets (series, number, category, token_hash, issued_at, updated_at, expires_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
+                state["series"],
                 number,
                 category,
                 token_hash(token),
@@ -273,7 +322,8 @@ def queue():
                LEFT JOIN tickets t ON a.ticket_id = t.id
                WHERE c.slot IS NOT NULL ORDER BY c.slot"""
         ).fetchall()
-    return {"waiting": list(map(dict, waiting)), "counters": list(map(dict, counters))}
+        state = numbering(db)
+    return {"waiting": list(map(dict, waiting)), "counters": list(map(dict, counters)), "numbering": state}
 
 
 def public_call(row):
@@ -285,12 +335,17 @@ def public_call(row):
 
 def board():
     calls = get_db().execute(
-        """SELECT c.slot AS counter, c.name AS counter_name, t.number
+        """SELECT c.slot AS counter, c.name AS counter_name, t.number, t.series
            FROM calls a JOIN tickets t ON a.ticket_id = t.id
            JOIN counters c ON c.id = a.counter_id
            WHERE a.closed_at IS NULL ORDER BY a.id"""
     )
-    return {"calls": list(map(public_call, calls))}
+    active = list(map(public_call, calls))
+    # All active tickets belong to the same series. Keep the public JSON unchanged.
+    series = active[0]["series"] if active else 0
+    for call in active:
+        del call["series"]
+    return {"calls": active, "series": series}
 
 
 def find_ticket(token):

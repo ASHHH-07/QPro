@@ -107,5 +107,13 @@
   "Invalid counter settings.": "Ajustes de ventanilla no válidos.",
   "Invalid request.": "Solicitud no válida.",
   "Ticket not found.": "No se encontró el turno.",
-  "Call visitors in order of arrival within each category.": "Llame por orden de llegada dentro de cada categoría."
+  "Call visitors in order of arrival within each category.": "Llame por orden de llegada dentro de cada categoría.",
+  "Next ticket": "Próximo turno",
+  "Reset numbering": "Reiniciar numeración",
+  "Reset ticket numbers?": "¿Reiniciar la numeración?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "El próximo turno será el 1. Se conservarán los mostradores, las categorías y los turnos anteriores.",
+  "Yes, reset": "Sí, reiniciar",
+  "Numbering reset.": "Numeración reiniciada.",
+  "Close all waiting and active tickets before resetting.": "Antes de reiniciar, termina de atender todos los turnos en espera y activos.",
+  "Ticket numbering changed. Please confirm again.": "La numeración ha cambiado. Vuelve a confirmar."
 }

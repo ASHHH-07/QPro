@@ -6,15 +6,23 @@ CREATE TABLE IF NOT EXISTS counters (
     category TEXT NOT NULL DEFAULT 'Normal'
 );
 
+CREATE TABLE IF NOT EXISTS ticket_numbering (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    series INTEGER NOT NULL CHECK (series >= 0),
+    next_number INTEGER NOT NULL CHECK (next_number >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY,
-    number INTEGER NOT NULL UNIQUE CHECK (number > 0),
+    series INTEGER NOT NULL DEFAULT 0,
+    number INTEGER NOT NULL CHECK (number >= 0),
     category TEXT NOT NULL DEFAULT 'Normal',
     token_hash BLOB NOT NULL UNIQUE,
     status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'called', 'closed')),
     issued_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
-    expires_at INTEGER NOT NULL
+    expires_at INTEGER NOT NULL,
+    UNIQUE (series, number)
 );
 
 CREATE INDEX IF NOT EXISTS waiting_order ON tickets (id) WHERE status = 'waiting';

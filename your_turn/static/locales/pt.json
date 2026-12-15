@@ -107,5 +107,13 @@
   "Invalid counter settings.": "Definições de balcão inválidas.",
   "Invalid request.": "Pedido inválido.",
   "Ticket not found.": "Senha não encontrada.",
-  "Call visitors in order of arrival within each category.": "Chame por ordem de chegada em cada categoria."
+  "Call visitors in order of arrival within each category.": "Chame por ordem de chegada em cada categoria.",
+  "Next ticket": "Próxima senha",
+  "Reset numbering": "Reiniciar numeração",
+  "Reset ticket numbers?": "Reiniciar a numeração?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "A próxima senha será 1. Os balcões, as categorias e as senhas anteriores serão mantidos.",
+  "Yes, reset": "Sim, reiniciar",
+  "Numbering reset.": "Numeração reiniciada.",
+  "Close all waiting and active tickets before resetting.": "Conclua todas as senhas em espera e em atendimento antes de reiniciar.",
+  "Ticket numbering changed. Please confirm again.": "A numeração mudou. Confirme novamente."
 }

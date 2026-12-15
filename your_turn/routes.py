@@ -133,7 +133,8 @@ def ticket_worker():
 
 @bp.get("/api/board")
 def board_data():
-    return db.board()
+    snapshot = db.board()
+    return {"calls": snapshot["calls"]}, {"X-Ticket-Series": str(snapshot["series"])}
 
 
 def ticket_token():
@@ -169,6 +170,17 @@ def ticket_push():
 @bp.get("/api/staff/queue")
 def staff_queue():
     return db.queue()
+
+
+@bp.post("/api/staff/tickets/reset")
+def reset_numbering():
+    data = staff_data()
+    state = data.get("numbering")
+    if (data.get("confirm") is not True or not isinstance(state, dict)
+            or set(state) != {"series", "next_number"}
+            or any(type(value) is not int or value < 0 for value in state.values())):
+        abort(400, "Invalid request.")
+    return db.reset_numbering(state)
 
 
 @bp.post("/api/staff/tickets")

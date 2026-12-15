@@ -160,6 +160,19 @@ input {
   padding: 22px 26px;
   border-bottom: 1px solid var(--line);
 }
+.numbering {
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--line);
+  background: #f8fbfa;
+  flex-wrap: wrap;
+  font-size: .94rem;
+  color: var(--muted);
+}
+#next-number { color: var(--ink); font-size: 1.15rem; margin-inline-start: 4px; }
+#reset-success { color: var(--green); font-weight: 600; }
+#reset-numbering { font-size: .88rem; padding: 8px 12px; color: var(--ink); }
+#reset-numbering:enabled:hover { border-color: #a03223; color: #912e20; }
+#reset-dialog .buttons { flex-wrap: wrap; }
 .count, .badge {
   display: inline-flex;
   align-items: center;
@@ -205,9 +218,9 @@ li time, .active > span { font-size: .9rem; color: var(--muted); margin-inline-s
 .counter-tools button:hover { background: var(--mint); color: var(--green); }
 .counter-tools [data-manage="delete"]:hover { background: #fff1ec; color: #972d16; }
 .counter-info { margin: 16px 0 20px; flex-wrap: wrap; justify-content: flex-start; }
-#counter-editor { padding: 26px; text-align: start; overflow-y: auto; overflow-wrap: anywhere; }
-#counter-editor .buttons { margin-top: 24px; justify-content: flex-end; }
-#counter-editor .danger { background: #a03223; border-color: #a03223; color: white; }
+:is(#counter-editor, #reset-dialog) { padding: 26px; text-align: start; overflow-y: auto; overflow-wrap: anywhere; }
+:is(#counter-editor, #reset-dialog) .buttons { margin-top: 24px; justify-content: flex-end; }
+:is(#counter-editor, #reset-dialog) .danger { background: #a03223; border-color: #a03223; color: white; }
 #name-help { font-size: .9rem; }
 .panel.counter { padding: 22px 24px; }
 .icon.counter { color: var(--green); width: 24px; height: 24px; }

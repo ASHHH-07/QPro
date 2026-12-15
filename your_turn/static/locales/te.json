@@ -107,5 +107,13 @@
   "Invalid counter settings.": "కౌంటర్ సెట్టింగ్‌లు తప్పు.",
   "Invalid request.": "అభ్యర్థన తప్పు.",
   "Ticket not found.": "టికెట్ కనబడలేదు.",
-  "Call visitors in order of arrival within each category.": "ప్రతి విభాగంలో వచ్చిన క్రమంలో పిలవండి."
+  "Call visitors in order of arrival within each category.": "ప్రతి విభాగంలో వచ్చిన క్రమంలో పిలవండి.",
+  "Next ticket": "తదుపరి టికెట్",
+  "Reset numbering": "నంబర్లను రీసెట్ చేయండి",
+  "Reset ticket numbers?": "టికెట్ నంబర్లను రీసెట్ చేయాలా?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "తదుపరి టికెట్ నంబర్ 1 అవుతుంది. కౌంటర్లు, వర్గాలు, పాత టికెట్లు మారవు.",
+  "Yes, reset": "అవును, రీసెట్ చేయండి",
+  "Numbering reset.": "నంబర్లు రీసెట్ అయ్యాయి.",
+  "Close all waiting and active tickets before resetting.": "రీసెట్ చేసే ముందు వేచి ఉన్న, సేవలో ఉన్న అన్ని టికెట్లను పూర్తి చేయండి.",
+  "Ticket numbering changed. Please confirm again.": "టికెట్ నంబర్లు మారాయి. మళ్లీ నిర్ధారించండి."
 }

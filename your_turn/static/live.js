@@ -61,7 +61,7 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
       if (!response.ok) throw new Error("Update failed");
       const data = await response.json();
       if (current !== request) return;
-      render(data);
+      render(data, response.headers);
       setState("Live");
     } catch {
       if (current === request) setState(interrupted);

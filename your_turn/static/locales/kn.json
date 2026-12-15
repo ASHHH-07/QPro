@@ -107,5 +107,13 @@
   "Invalid counter settings.": "ಕೌಂಟರ್ ಸೆಟ್ಟಿಂಗ್ ತಪ್ಪಾಗಿದೆ.",
   "Invalid request.": "ತಪ್ಪಾದ ವಿನಂತಿ.",
   "Ticket not found.": "ಟಿಕೆಟ್ ಸಿಗಲಿಲ್ಲ.",
-  "Call visitors in order of arrival within each category.": "ಪ್ರತಿ ವಿಭಾಗದಲ್ಲೂ ಬಂದ ಕ್ರಮದಲ್ಲಿ ಕರೆಯಿರಿ."
+  "Call visitors in order of arrival within each category.": "ಪ್ರತಿ ವಿಭಾಗದಲ್ಲೂ ಬಂದ ಕ್ರಮದಲ್ಲಿ ಕರೆಯಿರಿ.",
+  "Next ticket": "ಮುಂದಿನ ಟಿಕೆಟ್",
+  "Reset numbering": "ಸಂಖ್ಯೆ ಮರುಹೊಂದಿಸಿ",
+  "Reset ticket numbers?": "ಟಿಕೆಟ್ ಸಂಖ್ಯೆಗಳನ್ನು ಮರುಹೊಂದಿಸಬೇಕೇ?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "ಮುಂದಿನ ಟಿಕೆಟ್ ಸಂಖ್ಯೆ 1 ಆಗಿರುತ್ತದೆ. ಕೌಂಟರ್‌ಗಳು, ವರ್ಗಗಳು ಮತ್ತು ಹಿಂದಿನ ಟಿಕೆಟ್‌ಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "Yes, reset": "ಹೌದು, ಮರುಹೊಂದಿಸಿ",
+  "Numbering reset.": "ಸಂಖ್ಯೆಗಳನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ.",
+  "Close all waiting and active tickets before resetting.": "ಮರುಹೊಂದಿಸುವ ಮೊದಲು ಕಾಯುತ್ತಿರುವ ಮತ್ತು ಸಕ್ರಿಯವಾಗಿರುವ ಎಲ್ಲಾ ಟಿಕೆಟ್‌ಗಳ ಸೇವೆ ಮುಗಿಸಿ.",
+  "Ticket numbering changed. Please confirm again.": "ಟಿಕೆಟ್ ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ. ಮತ್ತೊಮ್ಮೆ ಖಚಿತಪಡಿಸಿ."
 }

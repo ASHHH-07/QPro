@@ -107,5 +107,13 @@
   "Invalid counter settings.": "Paramètres de guichet incorrects.",
   "Invalid request.": "Requête incorrecte.",
   "Ticket not found.": "Ticket introuvable.",
-  "Call visitors in order of arrival within each category.": "Appelez les personnes par ordre d’arrivée dans chaque catégorie."
+  "Call visitors in order of arrival within each category.": "Appelez les personnes par ordre d’arrivée dans chaque catégorie.",
+  "Next ticket": "Prochain ticket",
+  "Reset numbering": "Réinitialiser les numéros",
+  "Reset ticket numbers?": "Réinitialiser les numéros de ticket ?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "Le prochain ticket portera le numéro 1. Les guichets, les catégories et les anciens tickets seront conservés.",
+  "Yes, reset": "Oui, réinitialiser",
+  "Numbering reset.": "Numérotation réinitialisée.",
+  "Close all waiting and active tickets before resetting.": "Terminez le traitement des tickets en attente et en cours avant de réinitialiser.",
+  "Ticket numbering changed. Please confirm again.": "La numérotation a changé. Veuillez confirmer à nouveau."
 }

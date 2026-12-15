@@ -107,5 +107,13 @@
   "Invalid counter settings.": "കൗണ്ടർ ക്രമീകരണം തെറ്റാണ്.",
   "Invalid request.": "അസാധുവായ അഭ്യർത്ഥന.",
   "Ticket not found.": "ടിക്കറ്റ് കണ്ടെത്തിയില്ല.",
-  "Call visitors in order of arrival within each category.": "ഓരോ വിഭാഗത്തിലും വന്ന ക്രമത്തിൽ വിളിക്കുക."
+  "Call visitors in order of arrival within each category.": "ഓരോ വിഭാഗത്തിലും വന്ന ക്രമത്തിൽ വിളിക്കുക.",
+  "Next ticket": "അടുത്ത ടിക്കറ്റ്",
+  "Reset numbering": "നമ്പർ പുനഃക്രമീകരിക്കുക",
+  "Reset ticket numbers?": "ടിക്കറ്റ് നമ്പറുകൾ പുനഃക്രമീകരിക്കണോ?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "അടുത്ത ടിക്കറ്റ് നമ്പർ 1 ആയിരിക്കും. കൗണ്ടറുകൾ, വിഭാഗങ്ങൾ, പഴയ ടിക്കറ്റുകൾ എന്നിവ മാറില്ല.",
+  "Yes, reset": "അതെ, പുനഃക്രമീകരിക്കുക",
+  "Numbering reset.": "നമ്പറുകൾ പുനഃക്രമീകരിച്ചു.",
+  "Close all waiting and active tickets before resetting.": "ആദ്യം കാത്തിരിക്കുന്നതും നിലവിൽ സേവനം ലഭിക്കുന്നതുമായ എല്ലാ ടിക്കറ്റുകളും പൂർത്തിയാക്കുക.",
+  "Ticket numbering changed. Please confirm again.": "ടിക്കറ്റ് നമ്പർ മാറി. വീണ്ടും സ്ഥിരീകരിക്കുക."
 }

@@ -9,10 +9,14 @@ export function setupBoard(board) {
   const numbers = () => Array.from(rows.children, row => Number(row.dataset.number));
   // The HTML snapshot is the baseline. Existing calls are never replayed on
   // reload, language change, reconnect, or when the operator unmutes.
-  function render({ calls }) {
+  function render({ calls }, headers) {
+    // A hidden display may miss the empty queue between two identical numbers.
+    const series = headers.get("X-Ticket-Series") || "0";
+    const sameSeries = rows.dataset.series === series;
     const previous = numbers();
-    if (previous.join() === calls.map(call => call.number).join()) return;
-    const active = new Set(previous);
+    if (sameSeries && previous.join() === calls.map(call => call.number).join()) return;
+    rows.dataset.series = series;
+    const active = new Set(sameSeries ? previous : []);
     rows.replaceChildren(...calls.map(call => {
       const row = board.querySelector("template").content.firstElementChild.cloneNode(true);
       row.dataset.number = call.number;

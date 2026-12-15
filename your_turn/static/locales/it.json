@@ -107,5 +107,13 @@
   "Invalid counter settings.": "Impostazioni dello sportello non valide.",
   "Invalid request.": "Richiesta non valida.",
   "Ticket not found.": "Biglietto non trovato.",
-  "Call visitors in order of arrival within each category.": "Chiama in ordine di arrivo per ogni categoria."
+  "Call visitors in order of arrival within each category.": "Chiama in ordine di arrivo per ogni categoria.",
+  "Next ticket": "Prossimo biglietto",
+  "Reset numbering": "Azzera numerazione",
+  "Reset ticket numbers?": "Azzerare la numerazione?",
+  "The next ticket will be 1. Counters, categories and past tickets will stay the same.": "Il prossimo biglietto avrà il numero 1. Sportelli, categorie e biglietti precedenti resteranno invariati.",
+  "Yes, reset": "Sì, azzera",
+  "Numbering reset.": "Numerazione azzerata.",
+  "Close all waiting and active tickets before resetting.": "Completa tutti i biglietti in attesa e in corso prima di azzerare la numerazione.",
+  "Ticket numbering changed. Please confirm again.": "La numerazione è cambiata. Conferma di nuovo."
 }

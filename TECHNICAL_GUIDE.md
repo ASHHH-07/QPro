@@ -15,6 +15,7 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | `GET /api/ticket` | Ticket token | Return that ticket's status, counter, and last update. |
 | `GET /api/staff/queue` | Staff session | Return waiting tickets and the active ticket at each counter. |
 | `POST /api/staff/tickets` | Staff session | Issue a ticket for a served `category` and return its number, category and private link. |
+| `POST /api/staff/tickets/reset` | Staff session | Confirm a new numbering series when the queue is empty. The next ticket will be 1. |
 | `POST /api/staff/counters` | Staff session | Create a counter with a public `name` and `category`. Defaults to a numbered name and Normal. |
 | `POST /api/staff/counters/<id>/rename` | Staff session | Edit `category` or `name`. Send a null name to restore the numbered label. |
 | `POST /api/staff/counters/<id>/delete` | Staff session | Retire an idle counter while keeping its past calls. |
@@ -33,9 +34,11 @@ Use a sign-in page to establish the staff session. Protect staff actions against
 - The staff queue returns the stable counter `id`, displayed `counter` number and optional `name`. Use the stable ID in staff routes. New counters take the lowest unused positive number. Deleting a counter clears its slot without reusing the ID. A stale tab cannot call the replacement by accident.
 - Public calls include `number`, `counter` and, when set, `counter_name`. The private page and push use the same destination. Custom labels are displayed as entered. Names must be unique among current counters, fit in 32 characters and avoid automatic numbered labels. Staff changes use the same CSRF checks and serialized writes as ticket actions. A busy counter cannot be renamed or removed. The last counter cannot be removed.
 
-- Store `counters`, `tickets`, and `calls` in SQLite. A ticket has an increasing public number, an internal ID, a token hash, timestamps, and one status from `waiting`, `called`, and `closed`. A call links one ticket with a counter and has its own increasing call ID.
+- The staff queue includes `numbering` with `series` and `next_number`. The reset POST requires the CSRF token, JSON `confirm: true` and the same `numbering` snapshot the operator saw. An outdated snapshot or any waiting or called ticket returns HTTP 409. Reset and issue use the same SQLite write lock. A reset only advances the series and sets the next public number to 1.
+- Run `init-db` with the app stopped to upgrade older local databases. Schema version 3 keeps existing ticket IDs, calls, subscriptions and links while making numbers unique within a series. Each series starts at 1. An unused reset at 0 advances to 1 during setup without changing any previously issued tickets. An existing queue continues from its last number until staff reset it.
+- Store `counters`, `tickets`, and `calls` in SQLite. A ticket has a public number within a series, an internal ID, a token hash, timestamps, and one status from `waiting`, `called`, and `closed`. A call links one ticket with a counter and has its own increasing call ID.
 - In one write transaction, verify the counter is free, select the oldest waiting ticket with the same category by issue order, change its status, and record its call. Enforce one active ticket per counter. Treat an already busy counter or an empty queue as a normal outcome and show staff what happened. [SQLite transactions](https://www.sqlite.org/lang_transaction.html)
-- The server keeps the official status. Ticket numbers are unique across categories. The board receives active calls in call order and announces numbers absent from its previous snapshot. This handles a lower number called after a higher one without replaying existing calls. The personal page uses visible text and a live region for changes. [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+- The server keeps the official status. Ticket numbers are unique across categories within each series. The board uses the `X-Ticket-Series` response header to distinguish a reused number even if it missed the empty queue. The board receives active calls in call order and announces numbers absent from its previous snapshot. This handles a lower number called after a higher one without replaying existing calls. The personal page uses visible text and a live region for changes. [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
 - A subscription belongs to a ticket and browser endpoint. The call transaction creates at most one `pending_alerts` row per call and subscription. Closing a ticket or turning off alerts deletes the relevant subscriptions and cascades to pending alerts.
 
 ## Phase 3 Web Push
@@ -173,6 +176,7 @@ The browser check uses an installed Google Chrome and Playwright. It exercises t
 .\.venv\Scripts\python.exe -m pip install -r tests/requirements.txt
 .\.venv\Scripts\python.exe -m tests.browser_smoke
 .\.venv\Scripts\python.exe -m tests.browser_push
+.\.venv\Scripts\python.exe -m tests.browser_reset
 .\.venv\Scripts\python.exe -m tests.browser_counters
 .\.venv\Scripts\python.exe -m tests.browser_categories
 ```

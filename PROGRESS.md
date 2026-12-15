@@ -2,6 +2,20 @@
 
 **Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).
 
+## Daily ticket numbering on 14 December 2026
+
+- [x] Staff can see the next number and explicitly confirm a restart at Ticket 1. Cancel is focused first. The reset is manual and blocked while tickets are waiting or being served.
+- [x] Preserve counters, categories, past tickets and private links. Reject stale confirmations when another desk issues a ticket or starts a new series. Announce a reused number even when the board missed the empty queue.
+- [x] All 35 backend tests passed, including the upgrade of unused resets to Ticket 1. Chrome verified the reset with two desks, including cancellation, old links and spoken calls. The accessibility, queue, counter, category, simulated push and HTTPS restart checks passed.
+- [x] Backed up the local queue and changed the pending first ticket from 0 to 1. Verified that all eight tickets and both counters, including their categories, matched the backup. The running staff desk showed 1 before and after cancellation. Confirmed resets used disposable queues.
+
+## Local verification on 14 December 2026
+
+- Repaired the moved Python environment, installed the project dependencies and upgraded the local database after verifying its backup. The local desk and display both connected in Chrome.
+- Fixed a timing issue that blocked Escape immediately after a duplicate counter name error. The browser test now checks that the editor closes.
+- All 30 backend tests passed. Chrome checked the live queue, category routing, counter management, accessibility and simulated Web Push. The local HTTPS rehearsal verified the server restart and session recovery.
+- This run used local test queues. Physical phone delivery and the independent operator rehearsal were outside this check.
+
 ## QPro and international languages
 
 QPro is the name on the desk, waiting-room board, ticket pages, printouts and Home Screen app. The Python package and server configuration names remain compatible with the earlier commands.
