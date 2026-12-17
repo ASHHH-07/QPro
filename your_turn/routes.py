@@ -133,7 +133,8 @@ def ticket_worker():
 
 @bp.get("/api/board")
 def board_data():
-    return db.board()
+    snapshot = db.board()
+    return {"calls": snapshot["calls"]}, {"X-Queue-Run": str(snapshot["run"])}
 
 
 def ticket_token():
@@ -171,10 +172,20 @@ def staff_queue():
     return db.queue()
 
 
+@bp.post("/api/staff/queue/reset")
+def reset_queue():
+    revision = staff_data().get("revision")
+    if type(revision) is not int or not 0 <= revision < 2**63:
+        abort(400, "Invalid request.")
+    db.reset_queue(revision)
+    return "", 204
+
+
 @bp.post("/api/staff/tickets")
 def issue():
-    category = staff_data().get("category")
-    number, token = db.issue(category)
+    data = staff_data()
+    category = data.get("category")
+    number, token = db.issue(category, data.get("run"))
     origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
     link = origin + url_for(".ticket", _anchor=token)
     # Keep the bearer link inside the no-store response. No QR service or URL logs.
@@ -220,7 +231,8 @@ def manage_counter(counter_id=None, action=None):
 def call_next(counter_id):
     validate_id(counter_id)
     try:
-        return db.call_next(counter_id, staff_data().get("category"))
+        data = staff_data()
+        return db.call_next(counter_id, data.get("category"), data.get("run"))
     except LookupError:
         abort(404, "Counter not found.")
 

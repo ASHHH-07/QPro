@@ -6,15 +6,24 @@ CREATE TABLE IF NOT EXISTS counters (
     category TEXT NOT NULL DEFAULT 'Normal'
 );
 
+CREATE TABLE IF NOT EXISTS queue_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    run INTEGER NOT NULL,
+    revision INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO queue_state VALUES (1, 1, 0);
+
 CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY,
-    number INTEGER NOT NULL UNIQUE CHECK (number > 0),
+    run INTEGER NOT NULL DEFAULT 1,
+    number INTEGER NOT NULL CHECK (number > 0),
     category TEXT NOT NULL DEFAULT 'Normal',
     token_hash BLOB NOT NULL UNIQUE,
     status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'called', 'closed')),
     issued_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
-    expires_at INTEGER NOT NULL
+    expires_at INTEGER NOT NULL,
+    UNIQUE (run, number)
 );
 
 CREATE INDEX IF NOT EXISTS waiting_order ON tickets (id) WHERE status = 'waiting';

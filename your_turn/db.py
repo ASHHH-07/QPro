@@ -28,7 +28,7 @@ def ensure_schema():
     # Upgrade both the two- and eight-language schemas. Rename both sides
     # of the foreign key so pending deliveries survive the migration.
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    if version > 2:
+    if version > 3:
         raise RuntimeError("This database requires a newer version of QPro.")
     upgrade_push = version < 2 and db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='push_subscriptions'"
@@ -38,19 +38,45 @@ def ensure_schema():
         ALTER TABLE push_subscriptions RENAME TO old_subscriptions;
         ALTER TABLE pending_alerts RENAME TO old_alerts;
     """ if upgrade_push else ""
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
+    rebuild = columns and "run" not in columns
+    if rebuild:
+        # Replace the global UNIQUE(number) constraint without changing any
+        # ticket IDs referenced by calls, subscriptions or private links.
+        migrate += """
+            CREATE TEMP TABLE old_tickets AS SELECT * FROM tickets;
+            DROP TABLE tickets;
+        """
+        db.execute("PRAGMA foreign_keys = OFF")
+    try:
+        _install_schema(db, migrate, upgrade_push, rebuild, columns)
+    finally:
+        if rebuild:
+            db.execute("PRAGMA foreign_keys = ON")
+
+
+def _install_schema(db, migrate, upgrade_push, rebuild, columns):
     with db, current_app.open_resource("schema.sql", mode="r") as schema:
         db.executescript("BEGIN IMMEDIATE;\n" + migrate + schema.read())
+        if rebuild:
+            category = "category" if "category" in columns else "'Normal'"
+            db.execute(f"""INSERT INTO tickets
+                (id, number, category, token_hash, status, issued_at, updated_at, expires_at)
+                SELECT id, number, {category}, token_hash, status, issued_at, updated_at, expires_at
+                FROM old_tickets""")
+            db.execute("DROP TABLE old_tickets")
         if upgrade_push:
             db.execute("INSERT INTO push_subscriptions SELECT * FROM old_subscriptions")
             db.execute("INSERT INTO pending_alerts SELECT * FROM old_alerts")
             db.execute("DROP TABLE old_alerts")
             db.execute("DROP TABLE old_subscriptions")
-        for table in ("tickets", "counters"):
-            if "category" not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
-                db.execute(f"ALTER TABLE {table} ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'")
+        if "category" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
+            db.execute("ALTER TABLE counters ADD COLUMN category TEXT NOT NULL DEFAULT 'Normal'")
         db.execute("""CREATE INDEX IF NOT EXISTS waiting_by_category
                       ON tickets(category, id) WHERE status = 'waiting'""")
-        db.execute("PRAGMA user_version = 2")
+        if rebuild and db.execute("PRAGMA foreign_key_check").fetchone():
+            raise RuntimeError("Could not preserve ticket references.")
+        db.execute("PRAGMA user_version = 3")
         # Upgrade the original ID-only table without rewriting foreign keys.
         if "slot" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
             db.execute("ALTER TABLE counters ADD COLUMN slot INTEGER CHECK (slot > 0)")
@@ -174,7 +200,29 @@ def token_hash(token):
     return hashlib.sha256(token.encode("ascii")).digest()
 
 
-def issue(category=None):
+def current_run(db, expected=None):
+    run = db.execute("SELECT run FROM queue_state").fetchone()[0]
+    if expected is not None and expected != run:
+        raise QueueConflict("The queue changed. Review it and try again.")
+    return run
+
+
+def reset_queue(revision):
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        # Reject a stale confirmation, including a duplicate submission.
+        changed = db.execute("""UPDATE queue_state SET run = run + 1, revision = revision + 1
+                                WHERE revision = ?""", (revision,))
+        if not changed.rowcount:
+            raise QueueConflict("The queue changed. Review it and try again.")
+        now = int(time.time())
+        db.execute("UPDATE calls SET closed_at = ? WHERE closed_at IS NULL", (now,))
+        db.execute("""UPDATE tickets SET status = 'closed', updated_at = ?
+                      WHERE status IN ('waiting', 'called')""", (now,))
+        db.execute("DELETE FROM push_subscriptions")
+
+
+def issue(category=None, expected_run=None):
     token = secrets.token_urlsafe(32)
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -188,13 +236,16 @@ def issue(category=None):
         ).fetchone():
             raise QueueConflict("Choose an available category.")
         now = int(time.time())
+        run = current_run(db, expected_run)
         number = db.execute(
-            "SELECT coalesce(max(number), 0) + 1 FROM tickets"
+            "SELECT coalesce(max(number), 0) + 1 FROM tickets WHERE run = ?", (run,)
         ).fetchone()[0]
+        db.execute("UPDATE queue_state SET revision = revision + 1")
         db.execute(
-            """INSERT INTO tickets (number, category, token_hash, issued_at, updated_at, expires_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO tickets (run, number, category, token_hash, issued_at, updated_at, expires_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
+                run,
                 number,
                 category,
                 token_hash(token),
@@ -206,10 +257,11 @@ def issue(category=None):
     return number, token
 
 
-def call_next(counter_id, expected_category=None):
+def call_next(counter_id, expected_category=None, expected_run=None):
     # Acquire the write lock before reading either the counter or the FIFO head.
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
+        current_run(db, expected_run)
         counter = available_counter(db, counter_id)
         if expected_category is not None and expected_category != counter["category"]:
             raise QueueConflict("This counter changed. Reopen it and try again.")
@@ -221,6 +273,7 @@ def call_next(counter_id, expected_category=None):
         if ticket is None:
             raise QueueConflict("No tickets are waiting in this category.")
         now = int(time.time())
+        db.execute("UPDATE queue_state SET revision = revision + 1")
         db.execute(
             "UPDATE tickets SET status = 'called', updated_at = ? WHERE id = ?",
             (now, ticket["id"]),
@@ -248,6 +301,7 @@ def close_ticket(ticket_id):
             raise LookupError
         if ticket["status"] != "called":
             raise QueueConflict("Only a ticket currently at a counter can be closed.")
+        db.execute("UPDATE queue_state SET revision = revision + 1")
         now = int(time.time())
         db.execute(
             "UPDATE tickets SET status = 'closed', updated_at = ? WHERE id = ?",
@@ -263,6 +317,7 @@ def queue():
     # Both lists must represent the same snapshot, even during a call.
     with get_db() as db:
         db.execute("BEGIN")
+        state = db.execute("SELECT run, revision FROM queue_state").fetchone()
         waiting = db.execute(
             "SELECT number, category, issued_at FROM tickets WHERE status = 'waiting' ORDER BY id"
         ).fetchall()
@@ -273,7 +328,7 @@ def queue():
                LEFT JOIN tickets t ON a.ticket_id = t.id
                WHERE c.slot IS NOT NULL ORDER BY c.slot"""
         ).fetchall()
-    return {"waiting": list(map(dict, waiting)), "counters": list(map(dict, counters))}
+    return {**dict(state), "waiting": list(map(dict, waiting)), "counters": list(map(dict, counters))}
 
 
 def public_call(row):
@@ -284,13 +339,16 @@ def public_call(row):
 
 
 def board():
-    calls = get_db().execute(
-        """SELECT c.slot AS counter, c.name AS counter_name, t.number
-           FROM calls a JOIN tickets t ON a.ticket_id = t.id
-           JOIN counters c ON c.id = a.counter_id
-           WHERE a.closed_at IS NULL ORDER BY a.id"""
-    )
-    return {"calls": list(map(public_call, calls))}
+    with get_db() as db:
+        db.execute("BEGIN")
+        run = current_run(db)
+        calls = db.execute(
+            """SELECT c.slot AS counter, c.name AS counter_name, t.number
+               FROM calls a JOIN tickets t ON a.ticket_id = t.id
+               JOIN counters c ON c.id = a.counter_id
+               WHERE a.closed_at IS NULL ORDER BY a.id"""
+        )
+        return {"run": run, "calls": list(map(public_call, calls))}
 
 
 def find_ticket(token):

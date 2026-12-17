@@ -9,9 +9,13 @@ export function setupBoard(board) {
   const numbers = () => Array.from(rows.children, row => Number(row.dataset.number));
   // The HTML snapshot is the baseline. Existing calls are never replayed on
   // reload, language change, reconnect, or when the operator unmutes.
-  function render({ calls }) {
-    const previous = numbers();
-    if (previous.join() === calls.map(call => call.number).join()) return;
+  function render({ calls }, response) {
+    // A reset and a new call can both happen between polls, reusing the same number.
+    const run = response.headers.get("X-Queue-Run") || board.dataset.run;
+    const changed = run !== board.dataset.run;
+    board.dataset.run = run;
+    const previous = changed ? [] : numbers();
+    if (!changed && previous.join() === calls.map(call => call.number).join()) return;
     const active = new Set(previous);
     rows.replaceChildren(...calls.map(call => {
       const row = board.querySelector("template").content.firstElementChild.cloneNode(true);

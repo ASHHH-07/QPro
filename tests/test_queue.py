@@ -14,6 +14,7 @@ from your_turn.db import get_db
 
 ISSUE = "/api/staff/tickets"
 QUEUE = "/api/staff/queue"
+RESET = QUEUE + "/reset"
 CALL = "/api/staff/counters/{}/call-next"
 CLOSE = "/api/staff/tickets/{}/close"
 
@@ -58,8 +59,9 @@ class QueueCase(unittest.TestCase):
     def post(self, path):
         return self.client.post(path, headers=self.headers)
 
-    def issue(self):
-        response = self.post(ISSUE)
+    def issue(self, category=None):
+        response = (self.post(ISSUE) if category is None else
+                    self.client.post(ISSUE, headers=self.headers, json={"category": category}))
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.cache_control.no_store, True)
         url = urlsplit(response.json["link"])
@@ -88,6 +90,78 @@ class QueueCase(unittest.TestCase):
 
 
 class QueueTests(QueueCase):
+    def reset(self, revision):
+        return self.client.post(RESET, headers=self.headers, json={"revision": revision})
+
+    def test_reset_preserves_counters_and_isolates_old_tickets(self):
+        created = self.client.post("/api/staff/counters", headers=self.headers,
+                                   json={"name": "Pharmacy", "category": "Priority"})
+        self.assertEqual(created.status_code, 201)
+        counters = self.client.get(QUEUE).json["counters"]
+        old, waiting = self.issue("Normal"), self.issue("Priority")
+        call = self.post(CALL.format(2)).json
+        before = self.client.get(QUEUE).json
+        self.assertEqual(self.reset(before["revision"]).status_code, 204)
+        self.start()
+        after = self.client.get(QUEUE).json
+        self.assertEqual(after["counters"], counters)
+        self.assertFalse(after["waiting"])
+        self.assertFalse(self.client.get("/api/board").json["calls"])
+        fresh = self.issue("Normal")
+        self.assertEqual(self.ticket(fresh)["number"], 1)
+        self.assertEqual(self.ticket(self.issue("Priority"))["number"], 2)
+        self.assertEqual(self.client.post(CALL.format(1), headers=self.headers,
+                                         json={"run": before["run"]}).status_code, 409)
+        self.assertEqual(self.post(CALL.format(1)).json["number"], 1)
+        self.assertEqual(self.post(CLOSE.format(call["id"])).status_code, 409)
+        self.assertEqual(self.ticket(fresh)["status"], "called")
+        for token in (old, waiting):
+            self.assertEqual(self.ticket(token)["status"], "closed")
+            self.assertIsNone(self.ticket(token)["counter"])
+        with self.app.app_context():
+            self.assertFalse(get_db().execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_reset_requires_current_confirmation(self):
+        self.assertEqual(self.post(RESET).status_code, 400)
+        self.assertEqual(self.reset(False).status_code, 400)
+        revision = self.client.get(QUEUE).json["revision"]
+        token = self.issue()
+        self.assertEqual(self.reset(revision).status_code, 409)
+        self.assertEqual(self.ticket(token)["status"], "waiting")
+        current = self.client.get(QUEUE).json["revision"]
+        self.assertEqual(self.reset(current).status_code, 204)
+        self.assertEqual(self.reset(current).status_code, 409)
+        results = self.race([ISSUE] * 4)
+        self.assertEqual(sorted(r.json["number"] for r in results), [1, 2, 3, 4])
+
+    def test_upgrade_preserves_prior_ticket_and_call(self):
+        token = self.issue()
+        self.post(CALL.format(2))
+        # Restore the previous global number constraint with a live call.
+        with self.app.app_context():
+            db = get_db()
+            db.executescript("""
+                PRAGMA foreign_keys = OFF;
+                CREATE TABLE previous_tickets (
+                    id INTEGER PRIMARY KEY, number INTEGER NOT NULL UNIQUE,
+                    category TEXT, token_hash BLOB, status TEXT, issued_at INTEGER,
+                    updated_at INTEGER, expires_at INTEGER
+                );
+                INSERT INTO previous_tickets
+                    SELECT id, number, category, token_hash, status, issued_at, updated_at, expires_at
+                    FROM tickets;
+                DROP TABLE tickets;
+                ALTER TABLE previous_tickets RENAME TO tickets;
+                DROP TABLE queue_state;
+                PRAGMA user_version = 2;
+            """)
+        self.start()
+        self.assertEqual(self.ticket(token)["counter"], 2)
+        self.assertEqual(self.ticket(self.issue())["number"], 2)
+        self.assertEqual(self.reset(self.client.get(QUEUE).json["revision"]).status_code, 204)
+        self.assertEqual(self.ticket(self.issue())["number"], 1)
+        self.assertEqual(self.ticket(token)["status"], "closed")
+
     def test_lifecycle_and_restart(self):
         first, second = self.issue(), self.issue()
         self.assertNotEqual(first, second)
@@ -180,7 +254,7 @@ class QueueTests(QueueCase):
         anonymous = self.app.test_client()
         self.assertEqual(anonymous.get("/staff").location, "/login")
         self.assertEqual(anonymous.get(QUEUE).status_code, 401)
-        for path in (ISSUE, CALL.format(1), CLOSE.format(1), "/logout"):
+        for path in (ISSUE, RESET, CALL.format(1), CLOSE.format(1), "/logout"):
             self.assertEqual(anonymous.post(path).status_code, 401)
             self.assertEqual(self.client.post(path).status_code, 403)
             self.assertEqual(

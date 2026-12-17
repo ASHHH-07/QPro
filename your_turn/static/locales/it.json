@@ -1,4 +1,11 @@
 {
+  "Restart ticket numbering at 1?": "Ricominciare a numerare i biglietti da 1?",
+  "All waiting and active tickets will close. Counters and categories will stay the same.": "Tutti i biglietti in attesa e attivi verranno chiusi. Sportelli e categorie resteranno invariati.",
+  "Reset queue": "Reimposta coda",
+  "Queue reset. Numbering restarted at 1.": "Coda reimpostata. La numerazione riparte da 1.",
+  "The queue changed. Review it and try again.": "La coda è cambiata. Controllala e riprova.",
+  "Refreshing…": "Aggiornamento in corso…",
+  "Refreshed.": "Dati aggiornati.",
   "Language": "Lingua",
   "Page actions": "Azioni della pagina",
   "Clinic reception": "Accettazione della clinica",

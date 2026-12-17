@@ -1,4 +1,11 @@
 {
+  "Restart ticket numbering at 1?": "টিকিট নম্বর আবার ১ থেকে শুরু করবেন?",
+  "All waiting and active tickets will close. Counters and categories will stay the same.": "অপেক্ষমাণ ও সক্রিয় সব টিকিট বন্ধ হয়ে যাবে। কাউন্টার ও বিভাগ অপরিবর্তিত থাকবে।",
+  "Reset queue": "সারি রিসেট করুন",
+  "Queue reset. Numbering restarted at 1.": "সারি রিসেট হয়েছে। নম্বর আবার ১ থেকে শুরু হয়েছে।",
+  "The queue changed. Review it and try again.": "সারি বদলেছে। দেখে আবার চেষ্টা করুন।",
+  "Refreshing…": "রিফ্রেশ হচ্ছে…",
+  "Refreshed.": "রিফ্রেশ হয়েছে।",
   "Language": "ভাষা",
   "Page actions": "পাতার বিকল্প",
   "Clinic reception": "ক্লিনিকের অভ্যর্থনা",

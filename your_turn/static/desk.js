@@ -113,6 +113,9 @@ export function setupDesk(page) {
   const save = editor.querySelector("#save-counter");
   const editorError = editor.querySelector("#editor-error");
   const add = page.querySelector("#add-counter");
+  const reset = page.querySelector("#reset-queue");
+  const resetDialog = document.querySelector("#refresh-dialog");
+  const confirmReset = document.querySelector("#confirm-reset");
   const issueCategory = page.querySelector("#issue-category");
   const category = editor.querySelector("#counter-category");
   const custom = editor.querySelector("#category-name");
@@ -158,11 +161,13 @@ export function setupDesk(page) {
     for (const action of page.querySelectorAll("[data-post]")) {
       const empty = action.matches(".call") && !counts.has(action.closest("article").dataset.category);
       const missing = action.id === "issue" && !issueCategory.value;
+      // Start disabled in the HTML. Once live, keep focus during writes.
+      action.disabled = !connected;
       action.setAttribute("aria-disabled", String(writing || !connected || empty || missing));
     }
     save.disabled = writing || !connected;
-    cancel.disabled = writing;
     add.disabled = writing || !connected;
+    if (reset) reset.disabled = confirmReset.disabled = writing || !connected;
     issueCategory.disabled = writing || !connected;
     for (const button of section.querySelectorAll(".counter-tools button")) {
       const busy = !button.closest("article").querySelector(".busy").hidden;
@@ -215,10 +220,12 @@ export function setupDesk(page) {
   async function submit(button, data) {
     if (writing || !connected || button.getAttribute("aria-disabled") === "true") return;
     writing = true;
+    cancel.disabled = button === save;
     enableActions();
     error = null;
     displayError();
     const url = button.dataset.post;
+    let success;
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -236,6 +243,8 @@ export function setupDesk(page) {
         error = (await response.json()).error;
       } else if (!response.ok) {
         throw new Error("Action failed");
+      } else if (button === confirmReset) {
+        success = "Queue reset. Numbering restarted at 1.";
       } else if (button.id === "issue") {
         showReceipt(await response.json());
         if (categories.length > 1) issueCategory.value = "";
@@ -246,17 +255,24 @@ export function setupDesk(page) {
     } catch {
       error = "Could not confirm the action. Check the queue before trying again.";
     } finally {
+      // After the POST settles, a rejected edit can be dismissed immediately.
+      // Keep other writes locked until the queue refresh finishes.
+      const saved = button === save && !editor.open;
+      cancel.disabled = false;
       displayError();
-      await refresh();
+      await refresh({ success });
       writing = false;
       enableActions();
-      if (button === save && !editor.open) {
+      if (button === confirmReset) reset.focus();
+      if (saved) {
         const target = editing.action !== "delete" &&
           section.querySelector(`[data-counter="${editing.counter.id}"] [data-manage="rename"]`);
         (target || add).focus();
         if (target && editing.action === "add") {
           target.closest("article").scrollIntoView({ block: "nearest" });
         }
+      } else if (button === save && !editor.open && document.activeElement === document.body) {
+        editing.opener.focus();
       }
     }
   }
@@ -265,7 +281,7 @@ export function setupDesk(page) {
     const action = button.dataset.manage;
     const counter = previous.counters.find(c => c.id === Number(button.closest("article")?.dataset.counter));
     const removing = action === "delete";
-    editing = { action, counter };
+    editing = { action, counter, opener: button };
     let slot = counter?.counter ?? 1;
     if (!counter) {
       for (const entry of previous.counters) {
@@ -309,19 +325,31 @@ export function setupDesk(page) {
     if (custom.required) custom.focus();
   });
   issueCategory.addEventListener("change", enableActions);
+  // Keep the revision the operator saw, even if another desk issues a
+  // ticket while the dialog is open. The server rejects stale resets.
+  let resetRevision;
+  reset?.addEventListener("click", () => {
+    resetRevision = previous.revision;
+    resetDialog.showModal();
+  });
+  document.querySelector("#cancel-reset")?.addEventListener("click", () => resetDialog.close());
+  confirmReset?.addEventListener("click", () => {
+    resetDialog.close();
+    submit(confirmReset, { revision: resetRevision });
+  });
   page.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (button?.id === "issue") {
       if (!issueCategory.value) return issueCategory.reportValidity();
-      submit(button, { category: issueCategory.value });
+      submit(button, { category: issueCategory.value, run: previous.run });
     } else if (button?.matches(".call")) {
-      submit(button, { category: button.closest("article").dataset.category });
+      submit(button, { category: button.closest("article").dataset.category, run: previous.run });
     } else if (button?.dataset.post) submit(button);
     if (button?.dataset.manage && !button.disabled) openEditor(button);
   });
   cancel.addEventListener("click", () => editor.close());
   editor.addEventListener("close", () => { error = null; });
-  editor.addEventListener("cancel", event => { if (writing) event.preventDefault(); });
+  editor.addEventListener("cancel", event => { if (cancel.disabled) event.preventDefault(); });
   editor.querySelector("form").addEventListener("submit", event => {
     event.preventDefault();
     const data = { previous: editing.counter?.name, previous_category: editing.counter?.category };

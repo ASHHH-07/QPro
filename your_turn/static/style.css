@@ -63,7 +63,21 @@ nav { gap: 18px; flex-wrap: wrap; }
   text-align: center;
   font-weight: 600;
 }
-body:has(#live.free) #connection:not(:empty) { background: var(--mint); color: var(--green); }
+body:has(#live.free) #connection:not(:empty) {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 20px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 92%;
+  padding: 10px 20px;
+  border: 1px solid #b4d7ca;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+  box-shadow: 0 4px 16px #173c351a;
+  pointer-events: none;
+}
 nav form { padding-inline-start: 24px; border-inline-start: 1px solid var(--line); }
 button, a {
   justify-content: center;
@@ -233,6 +247,16 @@ button:disabled, button[aria-disabled="true"], .call[aria-disabled="true"]:hover
 }
 dialog, .personal { width: min(460px, 92%); color: inherit; padding: 0; text-align: center; }
 dialog::backdrop { background: #0d292d80; }
+#refresh-dialog { padding: 28px; text-align: start; }
+#refresh-question { text-wrap: balance; }
+#refresh-dialog .buttons { margin-top: 24px; justify-content: flex-end; flex-wrap: wrap; }
+#confirm-reset:enabled { color: white; background: #a23120; border-color: #a23120; }
+#confirm-reset:enabled:hover { background: #812819; }
+[data-refresh][aria-busy] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-refresh][aria-busy] .icon { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
 dialog .text { position: absolute; inset-inline-end: 18px; top: 16px; padding: 5px; }
 .stub { background: var(--mint); padding: 44px 15px 32px; border-bottom: 2px dashed #b7d5c9; }
 .stub h1, .stub h2 { font-size: clamp(2.6rem, 9vw, 3.6rem); overflow-wrap: anywhere; }

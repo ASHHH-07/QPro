@@ -30,7 +30,9 @@ If a notification fails, keep the live ticket and room display in view. Tell the
 
 ## Recovery checks
 
-- **Empty queue** — **Call next** is unavailable. Issue a fictional ticket to continue.
+- **Empty queue** — Verify that **Call next** is unavailable.
+- **Desk startup** — Reload the signed-in desk. With only Normal available, issue the first ticket as soon as the button becomes available. Check that one receipt opens and exactly one ticket joins the queue. Call and close it.
+- **Duplicate counter name** — Give an idle counter a temporary name such as Pharmacy. Try adding another named pharmacy. As soon as the error appears, press Escape. The editor should close without adding a counter. Repeat with **Cancel**, then restore the original name.
 - **Busy counter** — Check that the active number stays at its counter until staff close it. A second desk making a stale call should see a conflict and a refreshed queue.
 - **Notifications off** — On a fresh ticket, decline permission or select **Turn off alerts**. Call the ticket. Check the live page and board, then close it.
 - **Connection drop** — Open a new waiting ticket and disconnect only the phone from the network. Keep the last status visible with the interruption warning. Call the ticket from the desk, reconnect the phone and verify the correct counter appears. Close it.

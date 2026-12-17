@@ -1,4 +1,11 @@
 {
+  "Restart ticket numbering at 1?": "तिकीट क्रमांक पुन्हा 1 पासून सुरू करायचे का?",
+  "All waiting and active tickets will close. Counters and categories will stay the same.": "प्रतीक्षेतील आणि सक्रिय सर्व तिकिटे बंद होतील. काउंटर आणि श्रेणी बदलणार नाहीत.",
+  "Reset queue": "रांग रीसेट करा",
+  "Queue reset. Numbering restarted at 1.": "रांग रीसेट झाली. क्रमांक पुन्हा 1 पासून सुरू झाले.",
+  "The queue changed. Review it and try again.": "रांग बदलली आहे. तपासून पुन्हा प्रयत्न करा.",
+  "Refreshing…": "अद्ययावत करत आहे…",
+  "Refreshed.": "अद्ययावत झाले.",
   "Language": "भाषा",
   "Page actions": "पृष्ठावरील पर्याय",
   "Clinic reception": "दवाखान्याचे स्वागत कक्ष",

@@ -15,6 +15,7 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | `GET /api/ticket` | Ticket token | Return that ticket's status, counter, and last update. |
 | `GET /api/staff/queue` | Staff session | Return waiting tickets and the active ticket at each counter. |
 | `POST /api/staff/tickets` | Staff session | Issue a ticket for a served `category` and return its number, category and private link. |
+| `POST /api/staff/queue/reset` | Staff session | Supply the confirmed queue `revision` to close all outstanding tickets and restart numbering. A stale revision returns 409. |
 | `POST /api/staff/counters` | Staff session | Create a counter with a public `name` and `category`. Defaults to a numbered name and Normal. |
 | `POST /api/staff/counters/<id>/rename` | Staff session | Edit `category` or `name`. Send a null name to restore the numbered label. |
 | `POST /api/staff/counters/<id>/delete` | Staff session | Retire an idle counter while keeping its past calls. |
@@ -69,12 +70,14 @@ Open `http://127.0.0.1:5000/staff` and `/board` in separate windows. The develop
 ## Phase 1 behavior
 
 - The database is `instance/queue.sqlite3`. Timestamps use Unix seconds. Ticket numbers increase across restarts. SQLite serializes writes with `BEGIN IMMEDIATE`. A partial unique index prevents two open calls at the same counter.
+- Schema version 3 makes ticket numbers unique per queue run. Run `init-db` when upgrading a local development database. The hosted launcher upgrades on startup. A confirmed staff reset closes outstanding calls and tickets, clears subscriptions and pending alerts, and advances the run in one transaction. Internal IDs and historical links stay distinct. The board uses the `X-Queue-Run` response header to recognize a reused number even when it missed the empty queue between runs.
 - The sign-in form and staff actions require a session CSRF token. Staff JavaScript submits it as `X-CSRF-Token`. An empty queue, busy counter or stale close returns HTTP 409. Refresh the desk before retrying an uncertain action.
 - The private URL fragment is displayed once. The browser sends it as a bearer token to `GET /api/ticket`. SQLite stores only a SHA-256 digest. The link stays usable for 24 hours from issue, including after closure. Expiry leaves the staff queue unchanged. If a link is lost, the visitor can still follow their public number on the board.
 
 ## Phase 2 behavior
 
-- Visible pages fetch a snapshot every three seconds. Hidden pages suspend polling. Returning to the page, reconnecting, or pressing **Refresh** starts a fresh read immediately. A failed read leaves the last snapshot visible with a warning. Staff writes stay disabled until a successful read. The browser never retries a write automatically.
+- Visible pages fetch a snapshot every three seconds. Hidden pages suspend polling. Returning to the page or reconnecting starts a fresh read. The room display and visitor refresh buttons only read data. Staff **Refresh** opens a separate **Reset queue** confirmation. A failed read leaves the last snapshot visible with a warning. Staff writes stay disabled until a successful read. The browser never retries a write automatically.
+- The desk HTML starts with ticket and counter controls disabled. The first successful queue read populates the category selector and enables eligible actions. A rejected counter save releases **Cancel** and Escape immediately. The desk still blocks further writes until the queue refresh finishes successfully.
 - The first supported entry in the browser’s language list sets the initial language. Region tags such as ml-IN resolve to ml. English is the fallback. Each page remembers an override locally until the visitor chooses Automatic. The browser stores no ticket tokens in language preferences.
 - Use Tab and Shift+Tab to move between controls, arrow keys to choose a language, Enter or Space to press a button and Escape to close a receipt. The personal status region announces the ticket number and call together. Unchanged polls leave that region untouched.
 - Select **Enable sound** after opening the board. Only new active calls observed while sound is on are announced. Existing calls are shown silently on initial load. Calls arriving together play in call order. Muting stops playback and leaves the numbers visible. Keep the board visible during the demo.
@@ -161,10 +164,11 @@ The default data directory for this option is `instance/hosted/`. Protect that d
 
 ## Verify locally
 
-Run the API, persistence and concurrency tests with the runtime requirements installed.
+Run the dependency check and the API, persistence and concurrency tests with the runtime requirements installed.
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -v
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -v
 ```
 
 The browser check uses an installed Google Chrome and Playwright. It exercises the live workflow in separate pages and visitor contexts, decodes the rendered QR, checks keyboard focus and the accessibility tree, and verifies Web Audio playback and recovery from interruptions. The clipboard and visibility events are simulated. Both suites use temporary databases.
@@ -176,6 +180,8 @@ The browser check uses an installed Google Chrome and Playwright. It exercises t
 .\.venv\Scripts\python.exe -m tests.browser_counters
 .\.venv\Scripts\python.exe -m tests.browser_categories
 ```
+
+The counter test checks the initial **Issue ticket** state before JavaScript runs. It also holds the queue response after a duplicate name is rejected, verifies that Escape closes the editor while writes remain blocked, then releases the response and issues Ticket 1. The push and restart tests issue a ticket directly after sign-in.
 
 The HTTPS push test simulates permission, browser subscriptions and a push event. It verifies the registered worker's notification content, opt-in, opt-out, reloads, Hindi settings, denial and live fallback. The backend tests also exercise real payload encryption and VAPID signing with the network request intercepted.
 

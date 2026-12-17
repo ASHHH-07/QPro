@@ -27,8 +27,8 @@
       </span>
     </h3>
     <div class="counter-tools">
-      <button data-manage="rename" aria-label="Edit counter" aria-describedby="counter-{{ c.id }}">{{ icon('edit') }}</button>
-      <button data-manage="delete" aria-label="Delete counter" aria-describedby="counter-{{ c.id }}">{{ icon('trash') }}</button>
+      <button disabled data-manage="rename" aria-label="Edit counter" aria-describedby="counter-{{ c.id }}">{{ icon('edit') }}</button>
+      <button disabled data-manage="delete" aria-label="Delete counter" aria-describedby="counter-{{ c.id }}">{{ icon('trash') }}</button>
     </div>
   </div>
   <div class="counter-category">
@@ -44,13 +44,13 @@
     </div>
     <p data-t {% if c.ticket_id %}hidden{% endif %}>No active ticket</p>
   </div>
-  <button class="finish" aria-describedby="counter-{{ c.id }}"
+  <button disabled class="finish" aria-describedby="counter-{{ c.id }}"
           data-url="{{ url_for('.close', ticket_id=0) }}"
           data-post="{{ url_for('.close', ticket_id=c.ticket_id or 0) }}" {% if not c.ticket_id %}hidden{% endif %}>
     {{ icon('done') }} <span data-t>Close ticket</span>
   </button>
-  <button class="call" aria-describedby="counter-{{ c.id }}" data-post="{{ url_for('.call_next', counter_id=c.id) }}"
-          {% if c.ticket_id %}hidden{% endif %} aria-disabled="true">
+  <button disabled class="call" aria-describedby="counter-{{ c.id }}" data-post="{{ url_for('.call_next', counter_id=c.id) }}"
+          {% if c.ticket_id %}hidden{% endif %}>
     <span data-t>Call next</span> {{ icon('arrow') }}
   </button>
 </article>
@@ -64,10 +64,10 @@
       <p data-t>Call visitors in order of arrival within each category.</p>
     </div>
     <div class="buttons">
-      <button data-refresh>{{ icon('refresh') }} <span data-t>Refresh</span></button>
+      <button disabled id="reset-queue" aria-haspopup="dialog">{{ icon('refresh') }} <span data-t>Refresh</span></button>
       <label for="issue-category" class="sr-only" data-t>Category</label>
-      <select id="issue-category" class="category-select" required></select>
-      <button class="primary" id="issue" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
+      <select id="issue-category" class="category-select" required disabled></select>
+      <button class="primary" id="issue" data-post="{{ url_for('.issue') }}" disabled>{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
   <p id="notice" role="alert" class="error" hidden></p>
@@ -87,13 +87,21 @@
     <section class="counters" data-url="{{ url_for('.manage_counter') }}">
       <div class="row">
         <h2 data-t>Service counters</h2>
-        <button id="add-counter" data-manage="add">{{ icon('plus') }} <span data-t>Add counter</span></button>
+        <button id="add-counter" data-manage="add" disabled>{{ icon('plus') }} <span data-t>Add counter</span></button>
       </div>
       <template id="counter-card">{{ counter_card({'id': 0, 'counter': 0}) }}</template>
       {% for c in counters %}{{ counter_card(c) }}{% endfor %}
     </section>
   </div>
 </main>
+<dialog id="refresh-dialog" aria-labelledby="refresh-question" aria-describedby="reset-details">
+  <h2 id="refresh-question" data-t>Restart ticket numbering at 1?</h2>
+  <p id="reset-details" data-t>All waiting and active tickets will close. Counters and categories will stay the same.</p>
+  <div class="buttons">
+    <button id="cancel-reset" data-t autofocus>Cancel</button>
+    <button id="confirm-reset" data-post="{{ url_for('.reset_queue') }}" data-t>Reset queue</button>
+  </div>
+</dialog>
 <dialog id="counter-editor" aria-labelledby="editor-title">
   <form>
     <h2 id="editor-title"></h2>

@@ -8,11 +8,23 @@ from .browser_smoke import observe_audio, run_browser_check, verify_call
 def check_counters(browser, origin, password):
     context = browser.new_context()
     desk = context.new_page()
+    errors = []
+    desk.on("pageerror", lambda error: errors.append(str(error)))
     desk.goto(origin + "/staff")
     desk.get_by_label("Username").fill("staff")
     desk.get_by_label("Password").fill(password)
+    # Inspect the server-rendered desk before its JavaScript can attach handlers.
+    desk.add_init_script("""
+        document.addEventListener("readystatechange", () => {
+            if (document.readyState === "interactive") {
+                window.initiallyDisabled = document.querySelector("#issue")?.disabled;
+            }
+        });
+    """)
     desk.get_by_role("button", name="Sign in").click()
     expect(desk.locator("#live")).to_have_text("Live")
+    assert desk.evaluate("window.initiallyDisabled")
+    expect(desk.locator("#issue")).to_be_enabled()
     other = context.new_page()
     other.goto(origin + "/staff")
     board = browser.new_page()
@@ -38,11 +50,24 @@ def check_counters(browser, origin, password):
     expect(other.locator("article").last).to_have_accessible_name("Pharmacy Counter 3", timeout=8000)
     desk.locator("#add-counter").click()
     name.fill("pharmacy")
+    # Keep the queue refresh pending after the rejection. Dismissal must
+    # work immediately, but the next write must wait for reconciliation.
+    pending = []
+    desk.route("**/api/staff/queue", pending.append)
     save.click()
     expect(dialog.get_by_role("alert")).to_contain_text("already in use")
+    expect(dialog.locator("#cancel-counter")).to_be_enabled()
+    expect(save).to_be_disabled()
     desk.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(desk.locator("#issue")).to_be_disabled()
+    pending[-1].continue_()
+    desk.unroute("**/api/staff/queue")
+    expect(desk.locator("#add-counter")).to_be_focused()
     desk.locator("#issue").click()
     expect(desk.locator("#receipt")).to_be_visible()
+    expect(desk.locator("#number")).to_have_text("1")
+    assert not errors, errors
     link = desk.locator("#link").input_value()
     desk.keyboard.press("Escape")
     visitor = browser.new_page(viewport={"width": 360, "height": 740})
