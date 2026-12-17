@@ -119,5 +119,9 @@
   "Organization code": "Code de l’organisation",
   "Activate an invitation": "Activer une invitation",
   "Team": "Équipe",
-  "Account": "Compte"
+  "Account": "Compte",
+  "Announcement preview": "Aperçu de l’annonce",
+  "Try a sample without calling anyone in the queue.": "Écoutez un exemple sans appeler de personne dans la file.",
+  "Play sample": "Écouter l’exemple",
+  "Stop": "Arrêter"
 }

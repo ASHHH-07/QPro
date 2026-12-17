@@ -65,6 +65,8 @@ Other desks update automatically. The board, ticket page and notification show c
 
 ## Run locally
 
+Use [Announcement preview](http://127.0.0.1:5000/announcements) on the local server or follow **Announcement preview** from the room display. Choose a language, enter a sample ticket and counter, and select **Play sample**. This plays on the current device and leaves the queue untouched. Use headphones if visitors are nearby.
+
 The desk, room display and private ticket pages update automatically while visible. A visitor can opt in to a single Web Push notification for their ticket.
 
 From the repository root in PowerShell, use Python 3.11 or newer.

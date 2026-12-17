@@ -119,5 +119,9 @@
   "Organization code": "സ്ഥാപന കോഡ്",
   "Activate an invitation": "ക്ഷണം സജീവമാക്കുക",
   "Team": "ടീം",
-  "Account": "അക്കൗണ്ട്"
+  "Account": "അക്കൗണ്ട്",
+  "Announcement preview": "അറിയിപ്പ് കേൾക്കുക",
+  "Try a sample without calling anyone in the queue.": "ക്യൂവിലുള്ള ആരെയും വിളിക്കാതെ ഒരു മാതൃക കേൾക്കാം.",
+  "Play sample": "മാതൃക കേൾക്കുക",
+  "Stop": "നിർത്തുക"
 }

@@ -90,7 +90,29 @@ Open `http://127.0.0.1:5000/staff` and choose **Room display**. The development 
 - The first supported entry in the browser’s language list sets the initial language. Region tags such as ml-IN resolve to ml. English is the fallback. Each page remembers an override locally until the visitor chooses Automatic. The browser stores no ticket tokens in language preferences.
 - Use Tab and Shift+Tab to move between controls, arrow keys to choose a language, Enter or Space to press a button and Escape to close a receipt. The personal status region announces the ticket number and call together. Unchanged polls leave that region untouched.
 - Select **Enable sound** after opening the board. Only new active calls observed while sound is on are announced. Existing calls are shown silently on initial load. Calls arriving together play in call order. Muting stops playback and leaves the numbers visible. Keep the board visible during the demo.
-- Web Audio plays bundled prompts for all 14 languages from `your_turn/static/audio/`. Ticket numbers are spoken digit by digit. Counters 1 and 2 use complete directions. Higher numbers use direction and digit clips. Custom names remain visible alongside the spoken number. To regenerate the audio after editing the prompts, install `espeakng-loader==0.2.4` and run `python tools/build_prompts.py` in the same environment. The running app needs no speech generator.
+- Web Audio plays bundled prompts for all 14 languages from `your_turn/static/audio/`. Ticket numbers are spoken digit by digit. Counters 1 and 2 use complete directions. Higher numbers use direction and digit clips. Custom names remain visible alongside the spoken number. A soft two-note cue precedes each call. The sample page at `/announcements` uses the same player without a queue connection. Press **Play sample** for a test on the current device. Run `python -m tests.browser_announcements` for preview checks.
+
+### Building voice packs
+
+The running app loads static WAV files and clip offsets from its own origin. Model files and synthesis tools are needed only to regenerate audio. English, Hindi, Spanish, French, Italian and Portuguese use [Kokoro voices](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) with the [ONNX model and voice data](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/main). Other languages use eSpeak NG. All clips have short fades and consistent speech levels.
+
+For a rebuild on Windows with Python 3.11, run these commands at the project root. The generator verifies model files against `tools/voice-assets.sha256` before synthesis.
+
+```powershell
+.\.venv\Scripts\python.exe -m venv .venv/voice-build
+.\.venv\voice-build\Scripts\python.exe -m pip install espeakng-loader==0.2.4 numpy==2.4.6 onnxruntime==1.32.0
+New-Item -ItemType Directory -Force .venv/voice-data | Out-Null
+$base = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main'
+curl.exe -fL "$base/onnx/model_quantized.onnx" -o .venv/voice-data/model_quantized.onnx
+curl.exe -fL https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/config.json -o .venv/voice-data/kokoro.json
+foreach ($voice in 'af_heart','hf_alpha','ef_dora','ff_siwis','if_sara','pf_dora') {
+    curl.exe -fL "$base/voices/$voice.bin" -o ".venv/voice-data/$voice.bin"
+}
+.\.venv\voice-build\Scripts\python.exe tools/build_prompts.py
+.\.venv\Scripts\python.exe -m unittest tests.test_announcements
+```
+
+Listen to the result before shipping a rebuilt pack. The neural recordings include the label before each digit to improve pronunciation. Changes to the model, wording or speech rate require reviewing the clip boundaries in `tools/build_prompts.py`. Check ticket 105 at counter 13 as well as short numbers.
 
 ### Adding another language
 

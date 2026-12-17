@@ -119,5 +119,9 @@
   "Organization code": "संस्थेचा कोड",
   "Activate an invitation": "आमंत्रण सक्रिय करा",
   "Team": "टीम",
-  "Account": "खाते"
+  "Account": "खाते",
+  "Announcement preview": "उद्घोषणेचा नमुना",
+  "Try a sample without calling anyone in the queue.": "रांगेतील कोणालाही न बोलावता नमुना ऐका.",
+  "Play sample": "नमुना ऐका",
+  "Stop": "थांबवा"
 }

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Announcement preview{% endblock %}
+{% block content %}
+<main class="wrap voice-preview">
+  <h1 data-t>Announcement preview</h1>
+  <p data-t>Try a sample without calling anyone in the queue.</p>
+  <form class="panel" id="announcement-preview">
+    <div class="voice-wave" aria-hidden="true">
+      {% for bar in range(33) %}<i></i>{% endfor %}
+    </div>
+    <fieldset>
+      <label><span data-t>Ticket</span>
+        <input name="ticket" value="24" inputmode="numeric" pattern="[1-9][0-9]{0,5}" maxlength="6" required>
+      </label>
+      {{ icon('arrow') }}
+      <label><span data-t>Counter</span>
+        <input name="counter" value="2" inputmode="numeric" pattern="[1-9][0-9]{0,3}" maxlength="4" required>
+      </label>
+    </fieldset>
+    <button class="primary" disabled>{{ icon('sound') }} <span>Play sample</span></button>
+    <p role="status"></p>
+  </form>
+</main>
+{% endblock %}

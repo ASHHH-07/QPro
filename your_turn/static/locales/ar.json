@@ -119,5 +119,9 @@
   "Organization code": "رمز المؤسسة",
   "Activate an invitation": "تفعيل دعوة",
   "Team": "الفريق",
-  "Account": "الحساب"
+  "Account": "الحساب",
+  "Announcement preview": "معاينة النداء",
+  "Try a sample without calling anyone in the queue.": "استمع إلى مثال دون استدعاء أي شخص من قائمة الانتظار.",
+  "Play sample": "تشغيل المثال",
+  "Stop": "إيقاف"
 }

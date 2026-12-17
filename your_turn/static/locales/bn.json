@@ -119,5 +119,9 @@
   "Organization code": "প্রতিষ্ঠানের কোড",
   "Activate an invitation": "আমন্ত্রণ সক্রিয় করুন",
   "Team": "দল",
-  "Account": "অ্যাকাউন্ট"
+  "Account": "অ্যাকাউন্ট",
+  "Announcement preview": "ঘোষণার নমুনা",
+  "Try a sample without calling anyone in the queue.": "লাইনে কাউকে না ডেকেই নমুনা শুনুন।",
+  "Play sample": "নমুনা শুনুন",
+  "Stop": "থামান"
 }

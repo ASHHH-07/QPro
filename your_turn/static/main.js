@@ -1,5 +1,6 @@
 import { categoryLabel, setupLanguage, t } from "./language.js";
 import { watch } from "./live.js";
+import { setupPreview } from "./sound.js";
 import { setupBoard } from "./board.js";
 import { setupDesk } from "./desk.js";
 import { setupAlerts } from "./alerts.js";
@@ -126,6 +127,8 @@ await setupLanguage();
 const page = document.querySelector("main");
 if (page.hasAttribute("data-ticket")) setupTicket(page);
 if (page.hasAttribute("data-board")) setupBoard(page);
+const preview = page.querySelector("#announcement-preview");
+if (preview) setupPreview(preview);
 if (page.hasAttribute("data-queue")) setupDesk(page);
 
 const copyInvite = document.querySelector("#copy-invite");

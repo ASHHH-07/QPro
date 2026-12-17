@@ -119,5 +119,9 @@
   "Organization code": "ಸಂಸ್ಥೆಯ ಕೋಡ್",
   "Activate an invitation": "ಆಹ್ವಾನವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ",
   "Team": "ತಂಡ",
-  "Account": "ಖಾತೆ"
+  "Account": "ಖಾತೆ",
+  "Announcement preview": "ಪ್ರಕಟಣೆಯ ಮುನ್ನೋಟ",
+  "Try a sample without calling anyone in the queue.": "ಸರದಿಯಲ್ಲಿರುವ ಯಾರನ್ನೂ ಕರೆಯದೆ ಮಾದರಿಯನ್ನು ಆಲಿಸಿ.",
+  "Play sample": "ಮಾದರಿ ಆಲಿಸಿ",
+  "Stop": "ನಿಲ್ಲಿಸಿ"
 }

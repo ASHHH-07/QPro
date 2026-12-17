@@ -1,5 +1,12 @@
 # QPro progress
 
+## Announcement review on 17 December 2026
+
+- [x] Add a [local preview](http://127.0.0.1:5055/announcements) and a room display link. Visitors and staff can try a sample without making a queue request.
+- [x] Generate six neural voice packs, including English and Hindi, and adjust pacing, volume, fades and the two-note cue across all 14 languages. Keep voice playback on the device.
+- [x] Listen to English and Hindi samples, test all 14 clip indexes and verify playback, stop, language switching and accessibility in Chrome. The release suite passed all 61 tests.
+- [ ] Confirm room speaker volume and pronunciation with local listeners before public use.
+
 ## Security and reliability review on 15 December 2026
 
 The review branch is `feature/organization-workspaces`. See [the walkthrough](REVIEW.md) for local sign-in, review scenarios and deployment prerequisites.

@@ -119,5 +119,9 @@
   "Organization code": "நிறுவனக் குறியீடு",
   "Activate an invitation": "அழைப்பைச் செயல்படுத்தவும்",
   "Team": "குழு",
-  "Account": "கணக்கு"
+  "Account": "கணக்கு",
+  "Announcement preview": "அறிவிப்பு முன்னோட்டம்",
+  "Try a sample without calling anyone in the queue.": "வரிசையில் யாரையும் அழைக்காமல் மாதிரியைக் கேட்கலாம்.",
+  "Play sample": "மாதிரியைக் கேட்க",
+  "Stop": "நிறுத்து"
 }

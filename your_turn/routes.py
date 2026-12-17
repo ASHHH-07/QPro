@@ -36,6 +36,7 @@ def protect_sessions():
             "main.index",
             "main.login",
             "main.board",
+            "main.announcements",
             "main.board_data",
             "main.display",
             "main.display_data",
@@ -159,6 +160,11 @@ def staff():
         display_link=url_for(".display", _anchor=display),
         **db.queue(),
     )
+
+
+@bp.get("/announcements")
+def announcements():
+    return render_template("announcements.html")
 
 
 @bp.get("/board")
