@@ -1,6 +1,19 @@
 # QPro progress
 
-**Phase 4 in progress** — 13 December 2026. The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and the physical Android notification retest. The remaining finish check is the [independent operator rehearsal](DEMO.md).
+**Phase 4 in progress — 18 December 2026.** [Start the next session with the Railway Free checklist](BUILD_PLAN.md#railway-free-deployment). Deploy and test the current app first. Improve the audio and then the UI after the hosted checks. Railway deployment is pending.
+
+## Handoff — 18 December 2026
+
+The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and physical Android notification retest on 13 December. Those results apply to the PC-hosted demo. Repeat the phone test on Railway with a fresh ticket and record the device details during the [independent operator rehearsal](DEMO.md).
+
+The local build passed 34 backend tests and six browser and deployment suites. Staff can now confirm a queue reset to restart numbering at 1 while preserving counters, categories and history. The reset passed on disposable data. On the live demo, Cancel left the queue unchanged. These application changes still need to be included in the GitHub release used for Railway.
+
+## Reception desk fixes — 16 December 2026
+
+- **First ticket after sign-in.** Staff controls start disabled while the desk loads. Once the first queue snapshot arrives and a category is selected, the first click opens one receipt.
+- **Duplicate counter names.** Escape and **Cancel** close the editor as soon as the server rejects a save, even when the queue refresh is slow. The desk prevents another write during the refresh. It also keeps the editor open while a save is pending.
+- **Regression checks.** The Chrome counter test reproduced both failures before the fixes. It now checks the initial button state, holds the refresh open after a duplicate name, verifies dismissal and keyboard focus, and issues Ticket 1. A separate repeat run passed five immediate issues across sign-in and reloads, plus four duplicate-name attempts using Escape and **Cancel**.
+- **Data checks.** SQLite integrity and foreign key checks passed on the local and demo databases. The automated tests used disposable data.
 
 ## QPro and international languages
 
@@ -35,6 +48,9 @@ Staff can add, rename and delete counters. A blank name uses the lowest free num
 - [x] Supply the [second-operator walkthrough](DEMO.md) and [deployment instructions](TECHNICAL_GUIDE.md#phase-4-deployment).
 - [x] Confirm that the Android notification arrived during the public demo test.
 - [x] Retest the Android alert after the initial sound and pop-up issue. The owner confirmed it worked as expected.
+- [x] Fix and verify ticket issuance on desk startup and dismissal after a rejected counter edit.
+- [ ] Publish the tested application changes and deploy one Railway Free service with persistent storage.
+- [ ] Verify the hosted workflow, real phone alert, restart persistence, wake-up and free-tier usage.
 - [ ] Record the physical phone model, Android version and browser version.
 - [ ] Have another person run the paper and phone sequence unaided and explain all three ways to follow a ticket.
 
@@ -43,10 +59,11 @@ Staff can add, rename and delete counters. A blank name uses the lowest free num
 | Check | Result |
 | --- | --- |
 | Physical Android | Passed on retest over public HTTPS. The first alert appeared only in the notification shade. The owner confirmed the alert worked as expected on the next test. The cause of the initial behavior is unknown. |
+| Android emulator, 16 December | Before the desk fixes, Android 15 with Chrome 124 received a real background alert for Ticket 1 at Counter 2 over forwarded loopback. Ticket 2 stayed waiting and closing Ticket 1 removed its subscription. The separate rerun after the fixes was inconclusive. Android repeatedly stopped responding before registration completed, even after a restart. Repeat the [phone check](DEMO.md#two-visitors-two-counters) during the operator rehearsal. |
 | Public HTTPS | Chrome on Windows signed in through the temporary Cloudflare URL, issued two fictional tickets and opened the first private page. The first ticket went to Counter 2 and the second to Counter 1. Both closed, the board cleared and staff signed out. No real push was sent in this browser run. |
 | Public access | Signed-out queue reads and ticket creation returned 401. The public board returned only number and counter for each active call. The service worker loaded over HTTPS. |
 | Local HTTPS and restart | Caddy and Waitress passed the browser rehearsal. The server restarted during Ticket 3 at Counter 2. The signed-in desk, public call and private page survived, and the operator closed the call. |
-| Automated checks | All 30 backend tests passed, plus the Chrome workflow, category and counter management, HTTPS push simulation, accessibility checks and HTTPS restart rehearsal. |
+| Automated checks, 16 December | After the desk fixes, all 30 backend tests and all six [browser and deployment suites](TECHNICAL_GUIDE.md#verify-locally) passed without external timing workarounds. These covered live updates, QR codes, audio, categories, 14 languages, counters, simulated push, accessibility and HTTPS restart recovery. The dependency check passed. |
 
 The temporary address lasts only while the tunnel runs. The PC hosts the queue and must stay online. The stable-domain Caddy configuration was tested on loopback. No permanent domain or cloud server was provisioned.
 
