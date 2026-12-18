@@ -12,7 +12,7 @@ Phases 1–3 are complete. **Resume with the Railway phone test and independent 
 
 - [x] Publish the desk and queue reset fixes in `7f80c24` and Railway support in `e1781b4`. Verify GitHub main and deploy the release's runtime files through Railway CLI.
 - [x] Configure a single Waitress service, alert sender, persistent volume at `/data`, private credentials, health check and HTTPS domain. Verify signed-out staff requests are rejected.
-- [ ] If automatic deployment is desired, link GitHub to Railway, grant access to QPro and connect the service to `main`. Until then, deploy new builds manually using the [deployment guide](TECHNICAL_GUIDE.md#railway).
+- [x] Link GitHub to Railway and connect the existing `qpro` service to `ASHHH-07/QPro` on `main`. Follow the [deployment guide](TECHNICAL_GUIDE.md#railway) when releasing changes.
 
 ### 2. Test Railway and finish Phase 4
 

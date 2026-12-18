@@ -4,10 +4,11 @@
 
 ## Railway deployment — 18 December 2026
 
-- **Release.** Deployed the runtime files from GitHub commit `e1781b4` by CLI. The service uses one instance, a 500 MB volume at `/data` and a new demo queue. GitHub auto-deploy is disconnected. Local tickets, passwords and keys stayed on the PC.
+- **Release.** First deployed the runtime files from GitHub commit `e1781b4` by CLI. The service uses one instance, a 500 MB volume at `/data` and a new demo queue. Local tickets, passwords and keys stayed on the PC.
+- **GitHub integration.** The repository owner installed the Railway app. Railway verified the connected account and successfully deployed `ASHHH-07/QPro` at `52694e1` on `main`. The existing service, domain and volume were reused. The readiness check, sign-in page and public board returned HTTP 200. The signed-out staff queue returned HTTP 401.
 - **Verification.** All 38 backend tests passed locally. On Railway, Chrome verified staff sign-in and sign-out, two QR codes, 360 px ticket pages, Normal and Homeo routing, English audio playback, connection recovery, closing tickets and both reset choices. Signed-out queue reads returned 401.
 - **Redeployment.** Ticket 1 stayed waiting and Ticket 2 stayed at Counter 2. The private links, counters, categories, VAPID public key and synthetic subscription survived. The synthetic subscription was removed before the call. No phone notification was sent in this test. The demo was left empty with both counters serving Normal, ready for Ticket 1.
-- **Limits.** The workspace started on a no-cost 30-day trial with $5 credit. The account was unverified at deployment, so outbound access for real push delivery needs checking. Railway declined the managed snapshot on this plan. The rehearsal used a temporary comparison of test state, not a restorable backup.
+- **Limits.** The workspace started on a no-cost 30-day trial with $5 credit. Real phone delivery still needs checking on the Railway domain. Railway declined the managed snapshot on this plan. The rehearsal used a temporary comparison of test state, not a restorable backup.
 
 ## Handoff — 18 December 2026
 
