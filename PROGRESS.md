@@ -1,17 +1,44 @@
 # QPro progress
 
+## Railway workspace demo · 18 December 2026
+
+**Live for fictional visits** at [QPro](https://qpro.up.railway.app/login). Production runs GitHub main commit [93fb2ba368f502c8d50f416eb63af549cc4b7175](https://github.com/ASHHH-07/QPro/commit/93fb2ba368f502c8d50f416eb63af549cc4b7175), deployment `d91d78b4-ae09-43de-9aa9-a7dc13df8f3c`. One Waitress instance runs the sender and maintenance worker. The GitHub deployment trigger remains paused pending owner approval. The documentation update does not change the deployed build.
+
+| Check | Evidence |
+| --- | --- |
+| Passed · preflight | Clean fast-forward check, ancestry, dependency checks, 77 backend tests, Ruff, JavaScript syntax and 11 Chrome, accessibility and HTTPS suites. Python 3.13 Docker build excluded local data and survived a disposable volume restart. |
+| Passed · isolated workflows | Parallel desks and backup under load, duplicate actions, tenant isolation, account recovery, report exports, 14 language packs and Arabic layout. Three additional disposable checks covered role changes and suspension, hours and plan limits, simulated settlement and signed asynchronous payment events. |
+| Passed · cutover | Verified the old database locks independently after repeating the private export with file handles held open. Decrypted the backup offline, validated two SQLite files and both keys, then verified all original files byte for byte after deployment. Fresh path `/data/qpro-workspaces-v1`. No old accounts or visits imported. Removed the temporary SSH key from Railway and the operator PC. |
+| Passed · access | Valid HTTPS, redirect, organization field, secure cookies, CSRF, private cache controls, role restrictions, stale desk and logout checks. Signed-out staff queue and board returned 401. Verified platform Super Admin and local admin and staff separately. The project Editor accepted the invite and confirmed access to Deployments. |
+| Passed · live desk | Two default counters, empty queue and Ticket 1. Priority, two desks, private display and ticket agreement, recall, missed visit, return, cancellation, close and a single rating passed. Active and waiting visits blocked resets. Stale confirmation failed safely. Cancel, Escape, focus and reload passed in Chrome at 360 × 740. |
+| Passed · restart | One controlled restart preserved the active call, session, ticket, display, signing identity and VAPID key. Readiness and worker health returned 200 with recent maintenance and heartbeat. Three fictional visits remained in closed history. Reset numbering left both counters on Normal, no active or waiting visits and next number 1. |
+| Passed · recovery | Exported the UTC daily archive and a post-restart checkpoint off the volume. Restored both to separate unused directories. Verified database identities, roles, no pending invites or alerts, display rotation and queue state. The checkpoint retained three closed visits and cleared one session. No runtime code changes required. |
+
+**Rollback** · Previous deployment `613dccac-a103-4616-badd-2629c68df57f` ran `9e4a1c39bcb7bd49ab70266582fa1fec5a826c38` at `/data`. Keep the trigger paused. Stop writes and alerts, save the new state, restore the matching old variables and path together and deploy the old SHA. Use one replica, `python -m your_turn.serve`, readiness `/healthz` and a 90-second timeout. Verify old sign-in and queue before reopening. See [recovery steps](TECHNICAL_GUIDE.md#production-recovery). The live service has not been rolled back.
+
+**Open work**
+
+- [ ] The second operator and listeners must record the [unaided walkthrough](DEMO.md), Android model, OS, browser, network, QR and background alert isolation, permission denial, opt-out, reconnect, paper fallback and English/Hindi speaker results. Check iPhone Home Screen delivery if available. Simulated alerts and automated audio tests do not prove device delivery or pronunciation.
+- [ ] Confirm separate private transfers of the encrypted login and recovery packets. Change each initial password and generate one-use recovery codes privately.
+- [ ] The Railway owner checks usage, archive freshness and availability on 19–21 December and after the Free transition. Trial reading on 18 December was approximately $4.99 remaining, disk 40/500 MB and memory 58/1024 MB. Sleep was off. Monitor [readiness](https://qpro.up.railway.app/healthz) and [worker health](https://qpro.up.railway.app/health) separately. Keep the ₹0 limit.
+- [ ] Keep Stripe disabled. External checkout testing needs approved test credentials. Customer data and payments require owner-approved pricing, policies, privacy, retention and capacity review.
+
+## Earlier work and review history
+
+The entries below describe earlier revisions. The current desk updates automatically and offers only confirmed **Reset numbering** on an empty queue. The hosted display requires a private link. Sign-in uses the organization code, username and password.
+
 ## Workspace release on 18 December 2026
 
 - [x] Owner approved merging the workspace branch and starting with a fresh hosted database. Fast-forward local main from `9e4a1c3` through `ffb595b` without conflicts. Preserve the feature branch.
 - [x] Confirm the latest desk behavior. Staff with reset permission can restart numbering at 1 only after finishing all active and waiting tickets. Authenticator prompts were removed in the reviewed feature commit.
 - [x] Add a Railway release test with a separate data folder, preserved demo database, first issue, encrypted backup, restore, restart and permission checks for all three roles.
 - [x] Pass all 77 backend tests, all 11 Chrome and HTTPS rehearsal suites, dependency checks, Ruff checks and JavaScript syntax checks. Back up the fictional preview, restart it and verify its five sign-ins and sign-outs.
-- [ ] Verify Railway project access, protect the original data, configure the fresh directory and independent credentials, publish main and verify the resulting live deployment. Check the hosted worker and all three account roles before handing over access.
+- [x] Verify Railway access, preserve the old data, deploy main with fresh credentials and verify the hosted worker and all three roles.
 - [ ] Verify real device delivery, room audio and live payment configuration separately before onboarding customers.
 
 ## Main integration on 18 December 2026
 
-The review branch is `feature/organization-workspaces`. [Open the isolated preview](http://127.0.0.1:5055/login) and follow [the review guide](REVIEW.md). Main and the connected Railway service are outside this review.
+The initial integration review used `feature/organization-workspaces` in the [isolated preview](REVIEW.md). The release above supersedes that review.
 
 - [x] Integrate the eight main commits through `9e4a1c3` with the workspace branch at `493948f`. Resolve the 25 conflicting files. Preserve organization-owned staff access, private displays, ticket links, billing, reports and announcement playback.
 - [x] Separate refresh, empty-queue numbering reset and confirmed end-of-day closure. Guard against concurrent calls, duplicate confirmations, stale desks and cross-organization changes. Confirm numbering restarts at 1.

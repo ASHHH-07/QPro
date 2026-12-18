@@ -2,7 +2,7 @@
 
 QPro helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
 
-The [Railway service](https://qpro.up.railway.app/login) follows `main`. The [local preview](REVIEW.md) uses separate fictional data. See [progress](PROGRESS.md) for test results and outstanding device checks. Before releasing over an existing clinic installation, follow the [offline migration guide](CLINIC_UPGRADE.md).
+The [Railway demo](https://qpro.up.railway.app/login) runs the workspace release from `main`. GitHub auto-deploy is paused pending owner approval. See [progress](PROGRESS.md) for the live commit, checks and open work. Use fictional tickets only. The [local preview](REVIEW.md) is separate. To retain records from a clinic installation, follow the [offline migration guide](CLINIC_UPGRADE.md).
 
 ## Review locally
 
@@ -51,7 +51,7 @@ For example, if Ticket 1 is Normal and Ticket 2 is Homeo, the Homeo counter call
 
 The desk, room display and ticket page each start in the first supported language in the browser’s preferences, falling back to English. Choose a language from the globe menu to override it. **Automatic** restores browser detection. The desk and sign-in page share a preference. The display and ticket pages remember their own choices.
 
-QPro supports 14 languages for the interface, spoken calls and phone notifications. Choose English, Hindi, Malayalam, Tamil, Kannada, Telugu, Marathi, Bengali, French, German, Spanish, Portuguese, Italian or Arabic. Arabic uses a right-to-left layout. Staff-entered names stay as typed. The public board and notifications omit the category.
+QPro supports 14 languages for the main reception interface, spoken calls and phone notifications. Choose English, Hindi, Malayalam, Tamil, Kannada, Telugu, Marathi, Bengali, French, German, Spanish, Portuguese, Italian or Arabic. Arabic uses a right-to-left layout. Staff-entered names stay as typed. The room display and notifications omit the category.
 
 ## Manage counters
 

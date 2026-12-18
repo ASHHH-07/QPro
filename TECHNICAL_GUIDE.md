@@ -38,7 +38,7 @@ Use a sign-in page to establish the staff session. Protect staff actions against
 ## Data and queue rules
 
 - Each counter serves one category. Staff can choose Normal, Homeo or a custom label up to 32 characters. Current counters determine the list for ticket issue. Duplicate category names share one queue after whitespace and case normalization. The last serving counter cannot be removed or reassigned while its category has waiting tickets.
-- A ticket keeps its category when counters change. The private page and ticket receipt show it. The public board and phone notifications omit it. Each call request from the desk includes the expected category so a stale page cannot call a different queue.
+- A ticket keeps its category when counters change. The private page and ticket receipt show it. The room display and phone notifications omit it. Each call request from the desk includes the expected category so a stale page cannot call a different queue.
 
 - The staff queue returns the stable counter `id`, displayed `counter` number and optional `name`. Use the stable ID in staff routes. New counters take the lowest unused positive number. Deleting a counter clears its slot without reusing the ID. A stale tab cannot call the replacement by accident.
 - Public calls include `number`, `counter` and, when set, `counter_name`. The private page and push use the same destination. Custom labels are displayed as entered. Names must be unique among current counters, fit in 32 characters and avoid automatic numbered labels. Staff changes use the same CSRF checks and serialized writes as ticket actions. A busy counter cannot be renamed or removed. The last counter cannot be removed.
@@ -156,13 +156,28 @@ Both deployment options run one [Waitress server](https://flask.palletsprojects.
 
 ### Railway
 
-The existing service follows `main`. Keep it unchanged during review. Before a future release, back up the entire volume and external keys, test rollback and identify whether the volume contains a [clinic directory](CLINIC_UPGRADE.md). Plan the cutover before merging into a branch with automatic deployments.
+The existing service uses GitHub `main` with automatic deployments paused. Confirm the [active revision](PROGRESS.md), health, source, empty build queue and volume before any release. Verify the backup and rollback settings, then select the reviewed GitHub SHA manually. Leave the trigger paused until the owner approves resuming it.
 
 - Build the repository Dockerfile. Its context excludes operator files and test fixtures. Use one instance and one private persistent volume. The container runs `python -m your_turn.serve` with the alert and maintenance worker in-process. Keep the app listener behind the HTTPS edge. Do not expose its backend port directly.
 - The launcher requires `RAILWAY_SERVICE_ID`, an absolute, existing `RAILWAY_VOLUME_MOUNT_PATH`, a valid `PORT` and either `RAILWAY_PUBLIC_DOMAIN` or an exact lowercase `YOUR_TURN_PUBLIC_ORIGIN` such as `https://queue.example.org`. Set `YOUR_TURN_DATA_DIR` to the converted folder on that volume when upgrading. The default is the mount root.
 - Protect the private volume, configure [separate credentials](WORKSPACES.md) and set a monitored `YOUR_TURN_VAPID_SUBJECT`. Supply a separate `QPRO_BACKUP_PASSPHRASE` of at least 20 characters for hosted automatic encrypted snapshots. Without it hosted scheduled backups are skipped. Monitor capacity, export backups off the volume and rehearse recovery.
 - Use `/healthz` for readiness. The probe host `healthcheck.railway.app` only serves GET and HEAD on that path. Monitor `/health` on the public HTTPS domain to check the worker too. The Railway listener accepts only the forwarded scheme. The app sees the proxy address for network throttling, so check shared limits and configure edge throttling before scaling.
 - Verify signed-out queue and board requests return 401, check the private display from **Room display**, and rehearse restart, backup, recovery and phone delivery with fictional tickets. The local Railway suite exercises Waitress on loopback without contacting the hosted service.
+
+#### Production recovery
+
+The demo uses `/data/qpro-workspaces-v1` on `qpro-volume`. The old clinic files remain in the mount root. Keep both generations separate. The application writes one encrypted archive per UTC date under the workspace's `backups` folder. Its first daily archive can predate that day's tickets.
+
+1. Use an authorized private connection to export complete `.qpro` files. Compare SHA-256 before and after transfer. Keep the recovery passphrase and external signing key in separate protected custody. The generated VAPID file is included in the archive. The owner holds the old settings and an encrypted copy of the original files separately.
+2. For an extra checkpoint, open an app context using `create_app(data_dir=os.environ["YOUR_TURN_DATA_DIR"], public_origin=os.environ["YOUR_TURN_PUBLIC_ORIGIN"])`. Verify `app.config["DATABASE"]` points to the intended queue, then use `maintenance.snapshot` with a new path inside `QPRO_BACKUP_DIR`. The default Flask CLI can select a different database.
+3. Restore offline with the matching code and protected passphrase. Run `maintenance.restore(archive_path, unused_path)` with two Path objects. Start an isolated copy with the matching signing key, verify roles, organization boundaries, ticket state, VAPID identity and numbering. Check expired invitations and revoked sessions. Replace display links. Reconcile access and transactions since the snapshot before reopening.
+4. For rollback to the old demo, pause writes and alerts, export the latest workspace state and preserve it. With deployment triggers paused, restore the original settings as one set, including the former owner credential and original data path. Deploy the old SHA from [progress](PROGRESS.md) with those settings. Verify the old login, readiness and queue before opening access. Never put the clinic build on the new database or restore over either directory.
+
+#### Monitoring and retention
+
+The Railway owner checks readiness, worker health, restarts, application errors, memory, disk, trial credit and archive age daily during rehearsal. Investigate any 503, repeated restart or backup older than 26 hours. Use 70% of storage as a warning and 85% as an escalation point. These are manual checks. Review available credit before each release and pause the demo if free capacity is insufficient.
+
+Export daily and after significant changes. Keep rollback material until the owner retires that release. Review daily copies after 30 days, retain verified off-volume recovery points and obtain approval before removing any archive. There is no automatic pruning. Rehearse an isolated restore after configuration changes and monthly while in use.
 
 ### Temporary Cloudflare demo
 

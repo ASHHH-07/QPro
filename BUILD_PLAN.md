@@ -10,15 +10,16 @@ Phases 1–3 are complete. The [workspace release](REVIEW.md) uses a fresh data 
 
 ### 1. Deploy the tested version
 
-- [x] Publish the desk and queue reset fixes in `7f80c24` and Railway support in `e1781b4`. Verify GitHub main and deploy the release's runtime files through Railway CLI.
+- [x] Deploy workspace commit `93fb2ba` manually from GitHub main. Keep the prior demo intact. The current desk offers only **Reset numbering** after all visits finish.
 - [x] Configure a single Waitress service, alert sender, persistent volume at `/data`, private credentials, health check and HTTPS domain. Verify signed-out staff requests are rejected.
 - [x] Link GitHub to Railway and connect the existing `qpro` service to `ASHHH-07/QPro` on `main`. Follow the [deployment guide](TECHNICAL_GUIDE.md#railway) when releasing changes.
 
 ### 2. Test Railway and finish Phase 4
 
-- [x] Test the hosted desk, room display and private QR page with fictional tickets. Check category routing, spoken calls, live updates, close, reconnect, cancellation and confirmed reset.
-- [x] Redeploy with a test ticket active. Compare the queue, counters, categories, private links, VAPID public key and a synthetic alert subscription before and after.
-- [ ] Check usage for a few days and test wake-up once the account is on Free. Arrange a restorable backup before using any non-disposable data.
+- [x] Test the hosted desk, private display and private ticket data with fictional visits. Verify priority, call, recall, missed visit, return, close, cancellation, rating and confirmed numbering reset. Test category changes and simulated delivery in isolation.
+- [x] Restart with a fictional call active and compare the desk session, counters, categories, private links, signing identity, VAPID public key and worker status.
+- [x] Export a scheduled encrypted backup and verify an isolated restore. See [recovery and monitoring](TECHNICAL_GUIDE.md#railway).
+- [ ] Check usage for a few days and verify availability and wake-up behavior on Free. Continue with fictional data until operational and privacy reviews are complete.
 - [ ] Follow the [two-visitor rehearsal](DEMO.md) with a second operator. Use a fresh QR code on the Railway domain and opt in again. Confirm a real Android background notification with the right number and counter, no alert for the other ticket, and a working paper and live-page fallback.
 - [ ] Record the deployed commit, public URL, test date, phone model, OS, browser version, network, results and remaining issues in [PROGRESS.md](PROGRESS.md). Finish Phase 4 when the hosted checks pass and the operator can run the demo unaided and explain all three ways to follow a ticket.
 
@@ -56,7 +57,7 @@ Then begin **Phase 6 UI**. Review the staff desk, room display and mobile ticket
 
 Use the [Railway checklist](#railway-free-deployment) above for the hosted demo. The [technical guide](TECHNICAL_GUIDE.md#phase-4-deployment) covers the existing PC and Caddy setups. Give the [rehearsal instructions](DEMO.md) to the second operator.
 
-1. Deploy one HTTPS instance with persistent storage. Keep staff credentials and push keys in server configuration. Check that staff actions require sign-in and the public board exposes only ticket numbers and counters.
+1. Deploy one HTTPS instance with persistent storage. Protect credentials and push keys. Check that staff actions require sign-in and the room display requires its private link. Keep visitor links off the screen and printout.
 2. Rehearse with a staff laptop, a room display or projected tab, and a phone. Load two tickets and leave the phone on another app before calling its ticket. Also show a visitor following the same queue using a paper number and the room display.
 3. Rehearse an empty queue, a busy counter, a connection drop, and a phone with notifications off. Record which phones and browsers you tested. If a phone cannot be verified, demonstrate its live ticket page and label push support for that device as unverified.
 
