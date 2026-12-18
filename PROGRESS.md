@@ -1,12 +1,19 @@
 # QPro progress
 
-**Phase 4 in progress — 18 December 2026.** [Start the next session with the Railway Free checklist](BUILD_PLAN.md#railway-free-deployment). Deploy and test the current app first. Improve the audio and then the UI after the hosted checks. Railway deployment is pending.
+**Phase 4 in progress — 18 December 2026.** The [Railway demo](https://qpro-production-1f13ca11.up.railway.app/staff) is live. Continue with the [phone and independent operator rehearsal](DEMO.md) and the [remaining hosting checks](BUILD_PLAN.md#railway-free-deployment). Audio and UI work follow the hosted tests.
+
+## Railway deployment — 18 December 2026
+
+- **Release.** Deployed the runtime files from GitHub commit `e1781b4` by CLI. The service uses one instance, a 500 MB volume at `/data` and a new demo queue. GitHub auto-deploy is disconnected. Local tickets, passwords and keys stayed on the PC.
+- **Verification.** All 38 backend tests passed locally. On Railway, Chrome verified staff sign-in and sign-out, two QR codes, 360 px ticket pages, Normal and Homeo routing, English audio playback, connection recovery, closing tickets and both reset choices. Signed-out queue reads returned 401.
+- **Redeployment.** Ticket 1 stayed waiting and Ticket 2 stayed at Counter 2. The private links, counters, categories, VAPID public key and synthetic subscription survived. The synthetic subscription was removed before the call. No phone notification was sent in this test. The demo was left empty with both counters serving Normal, ready for Ticket 1.
+- **Limits.** The workspace started on a no-cost 30-day trial with $5 credit. The account was unverified at deployment, so outbound access for real push delivery needs checking. Railway declined the managed snapshot on this plan. The rehearsal used a temporary comparison of test state, not a restorable backup.
 
 ## Handoff — 18 December 2026
 
-The [temporary public demo](README.md#run-the-public-demo) passed the browser rehearsal and physical Android notification retest on 13 December. Those results apply to the PC-hosted demo. Repeat the phone test on Railway with a fresh ticket and record the device details during the [independent operator rehearsal](DEMO.md).
+The [temporary public demo](README.md#temporary-pc-hosted-alternative) passed the browser rehearsal and physical Android notification retest on 13 December. Those results apply to the PC-hosted demo. Repeat the phone test on Railway with a fresh ticket and record the device details during the [independent operator rehearsal](DEMO.md).
 
-The local build passed 34 backend tests and six browser and deployment suites. Staff can now confirm a queue reset to restart numbering at 1 while preserving counters, categories and history. The reset passed on disposable data. On the live demo, Cancel left the queue unchanged. These application changes still need to be included in the GitHub release used for Railway.
+The pre-deployment build passed 34 backend tests and six browser and deployment suites. The queue reset in `7f80c24` restarts numbering at 1 while preserving counters, categories and history.
 
 ## Reception desk fixes — 16 December 2026
 
@@ -49,8 +56,8 @@ Staff can add, rename and delete counters. A blank name uses the lowest free num
 - [x] Confirm that the Android notification arrived during the public demo test.
 - [x] Retest the Android alert after the initial sound and pop-up issue. The owner confirmed it worked as expected.
 - [x] Fix and verify ticket issuance on desk startup and dismissal after a rejected counter edit.
-- [ ] Publish the tested application changes and deploy one Railway Free service with persistent storage.
-- [ ] Verify the hosted workflow, real phone alert, restart persistence, wake-up and free-tier usage.
+- [x] Publish the tested application changes and verify the Railway deployment, hosted workflow and restart persistence.
+- [ ] Verify a real phone alert on the Railway origin, free-tier usage and wake-up after idle time.
 - [ ] Record the physical phone model, Android version and browser version.
 - [ ] Have another person run the paper and phone sequence unaided and explain all three ways to follow a ticket.
 
@@ -65,7 +72,7 @@ Staff can add, rename and delete counters. A blank name uses the lowest free num
 | Local HTTPS and restart | Caddy and Waitress passed the browser rehearsal. The server restarted during Ticket 3 at Counter 2. The signed-in desk, public call and private page survived, and the operator closed the call. |
 | Automated checks, 16 December | After the desk fixes, all 30 backend tests and all six [browser and deployment suites](TECHNICAL_GUIDE.md#verify-locally) passed without external timing workarounds. These covered live updates, QR codes, audio, categories, 14 languages, counters, simulated push, accessibility and HTTPS restart recovery. The dependency check passed. |
 
-The temporary address lasts only while the tunnel runs. The PC hosts the queue and must stay online. The stable-domain Caddy configuration was tested on loopback. No permanent domain or cloud server was provisioned.
+The earlier Cloudflare address depended on the demo PC. The Railway service runs independently of that PC. The separate Caddy configuration was tested on loopback.
 
 ## Phase 3 checklist
 

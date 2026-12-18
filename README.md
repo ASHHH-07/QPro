@@ -2,9 +2,15 @@
 
 QPro helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
 
-**Phase 4 is in progress.** Android notifications passed the USB and temporary public HTTPS tests. The desk now enables ticket actions when the queue is ready, and staff can dismiss a rejected counter edit immediately. See the [verification record](PROGRESS.md) and [second-operator rehearsal](DEMO.md).
+**Phase 4 is in progress.** The Railway demo passed the browser and redeployment tests. See the [verification record](PROGRESS.md) and [second-operator rehearsal](DEMO.md).
 
 ## Run the public demo
+
+Open the [staff desk](https://qpro-production-1f13ca11.up.railway.app/staff) and [room display](https://qpro-production-1f13ca11.up.railway.app/board). Use fictional tickets. Sign in as `staff` with the Railway demo password. The deployment PC has a private copy in `instance/railway/staff-password.txt`.
+
+Enable sound on the board. Issue a fresh ticket, scan the QR code with a phone and allow notifications. Wait for confirmation before switching apps. Call the ticket at Counter 2, verify the alert and close the ticket. Use the [rehearsal](DEMO.md) for the full test. The Railway service runs independently of the PC.
+
+## Temporary PC-hosted alternative
 
 The temporary Cloudflare demo uses its own queue, password and notification sender. From PowerShell in the project folder, check the current address and password privately.
 

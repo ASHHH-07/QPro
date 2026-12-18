@@ -120,7 +120,17 @@ For Android development with a single authorized USB device or emulator, another
 
 ## Phase 4 deployment
 
-Both deployment options run one [Waitress server](https://flask.palletsprojects.com/en/stable/deploying/waitress/) on loopback with an alert sender in a background thread. The server initializes the schema on startup. Run one instance per data directory and leave the separate development sender off for this queue. Use only fictional tickets.
+Each deployment runs one [Waitress server](https://flask.palletsprojects.com/en/stable/deploying/waitress/) with an alert sender in a background thread. The server initializes the schema on startup. Run one instance per data directory and leave the separate development sender off for this queue. Use only fictional tickets.
+
+### Railway
+
+The `QPro` project runs the `qpro` service in `production`. The root Dockerfile starts `python -m your_turn.serve`. On Railway the launcher listens on the assigned `PORT`, accepts only the forwarded scheme from the edge, and checks the exact HTTPS origin. The readiness path is `/healthz`. The special Railway probe host can only use that endpoint. Local and Caddy deployments retain their loopback listener.
+
+1. Keep one replica and the persistent volume mounted at `/data`. Set `YOUR_TURN_DATA_DIR=/data`. The launcher refuses to start without a Railway volume. The volume holds the SQLite database, generated session secret and VAPID private key. Keep it attached across releases.
+2. Set `YOUR_TURN_PUBLIC_ORIGIN` to the exact HTTPS origin without a trailing slash or let the launcher use `RAILWAY_PUBLIC_DOMAIN`. Set `YOUR_TURN_STAFF_PASSWORD` privately and `YOUR_TURN_VAPID_SUBJECT` to a contact URI. Keep credentials out of Git, logs and issue reports.
+3. Use the signed-in Railway CLI. On the deployment PC the executable is `.venv/railway/node_modules/@railway/cli/bin/railway.exe`. Verify the project, service and environment with `railway status`. GitHub pushes alone do not update this manually deployed service.
+4. Test and commit a release. Export only `Dockerfile`, `.dockerignore`, `requirements.txt` and `your_turn/` from that commit with `git archive` into a fresh staging directory. Verify the file list before running `railway up <staging-directory> --path-as-root --service qpro --environment production` from the linked project. Keep the staging directory outside ignored directories when using the default upload filters.
+5. Check `/healthz`, `/api/board`, signed-out access and the [phone rehearsal](DEMO.md). The single mounted volume can cause brief downtime on redeploy. Check usage and remaining credits in Railway. The trial and [Free plan](https://docs.railway.com/pricing/free-plan) have different idle behavior.
 
 ### Temporary Cloudflare demo
 

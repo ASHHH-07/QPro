@@ -4,7 +4,7 @@ Use fictional tickets. Keep the staff screen and private QR codes off the projec
 
 ## Before the first visitor
 
-1. Confirm the [HTTPS deployment](TECHNICAL_GUIDE.md#phase-4-deployment) is running and the queue is empty. Leave existing calls alone on any shared queue.
+1. Open the Railway [staff desk](https://qpro-production-1f13ca11.up.railway.app/staff) and [room display](https://qpro-production-1f13ca11.up.railway.app/board). Confirm the queue is empty. Leave existing calls alone on any shared queue. Staff **Refresh** opens a queue reset confirmation.
 2. Open `/staff` on the laptop, sign in as `staff` with the demo password and check that Counters 1 and 2 are available. Assign both to Normal for the first run. Open `/board` on the room screen. Choose the audience’s language, select **Enable sound** and keep the board visible.
 3. Disconnect USB from the Android phone. Use its browser camera or QR scanner and mobile data or Wi-Fi. Confirm the site has a trusted HTTPS address. Use a fresh ticket for each run.
 
@@ -40,4 +40,4 @@ If a notification fails, keep the live ticket and room display in view. Tell the
 
 ## Record the result
 
-In [PROGRESS.md](PROGRESS.md), record the date, phone model, OS and browser versions, network, receipt of the correct alert and any missed checks. Keep passwords, QR codes, private links and subscription details out of the notes. Sign out after the run and stop any temporary public tunnel.
+In [PROGRESS.md](PROGRESS.md), record the date, phone model, OS and browser versions, network, receipt of the correct alert and any missed checks. Keep passwords, QR codes, private links and subscription details out of the notes. Sign out after the run. Stop a temporary public tunnel only if using the PC-hosted alternative.

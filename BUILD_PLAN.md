@@ -2,24 +2,23 @@
 
 Work through the phases in order. Keep a runnable demo at the end of each phase. Use fictional tickets throughout development and testing.
 
-Phases 1–3 are complete. **Start here next time.** Deploy QPro on Railway Free, test the hosted app and finish Phase 4. Audio improvements come next, followed by the UI redesign. The [progress record](PROGRESS.md) distinguishes local results from hosted tests.
+Phases 1–3 are complete. **Resume with the Railway phone test and independent rehearsal.** Check [progress](PROGRESS.md) for the deployed version and results. Finish Phase 4 before improving audio and then the UI.
 
 ## Railway Free deployment
 
-**Agreed 18 December 2026.** The budget is ₹0. The temporary PC-hosted demo has been tested. Railway deployment and verification are pending. Allow roughly 2–4 hours for setup and initial testing once account access is available, plus a few days of observation.
+**18 December 2026.** The budget is ₹0. QPro is live on Railway's no-cost trial. Check remaining credit and confirm the [Free plan](https://docs.railway.com/pricing/free-plan) transition before the trial ends. Do not upgrade to a paid plan.
 
 ### 1. Deploy the tested version
 
-- [ ] Check `git status` in the original QPro workspace before deploying. At handoff, the desk startup fixes, counter editor fixes and confirmed queue reset are local changes beyond application commit `c5004b8`. Review, test, commit and push the intended release. Verify that GitHub contains those changes before connecting Railway.
-- [ ] Confirm access to Railway and the GitHub repository. Check the [Free plan](https://docs.railway.com/pricing/free-plan) and whether the account is on a trial. Keep the deployment free. If a paid upgrade is needed, stop and discuss options.
-- [ ] Adapt [the hosted launcher](your_turn/serve.py) for Railway's assigned port and proxy. Preserve the local setup, HTTPS origin checks and staff protections. Run one Waitress instance with its built-in alert sender.
-- [ ] Connect the GitHub release to one Railway service. Attach a [persistent volume](https://docs.railway.com/volumes) at `/data` and set `YOUR_TURN_DATA_DIR=/data`. Keep SQLite and stable VAPID keys on persistent storage. Configure staff credentials, session secret and push contact privately. Keep local databases, credentials and private keys out of Git.
-- [ ] Generate a [Railway HTTPS domain](https://docs.railway.com/networking/public-networking) and set `YOUR_TURN_PUBLIC_ORIGIN` to that exact origin without a trailing slash. Verify `/api/board` responds and signed-out staff requests are rejected.
+- [x] Publish the desk and queue reset fixes in `7f80c24` and Railway support in `e1781b4`. Verify GitHub main and deploy the release's runtime files through Railway CLI.
+- [x] Configure a single Waitress service, alert sender, persistent volume at `/data`, private credentials, health check and HTTPS domain. Verify signed-out staff requests are rejected.
+- [ ] If automatic deployment is desired, link GitHub to Railway, grant access to QPro and connect the service to `main`. Until then, deploy new builds manually using the [deployment guide](TECHNICAL_GUIDE.md#railway).
 
 ### 2. Test Railway and finish Phase 4
 
-- [ ] Test the hosted desk, room display and private QR page with fictional tickets. Check category routing, spoken calls, live updates, close and reconnect. Verify that cancelling a reset leaves tickets alone and confirming starts at Ticket 1 while keeping counters and categories.
-- [ ] Back up the demo data and redeploy with a test ticket active. Confirm the queue, counters, categories, private link and alert subscription survive. Test wake-up after idle time on the Free plan and monitor usage for a few days.
+- [x] Test the hosted desk, room display and private QR page with fictional tickets. Check category routing, spoken calls, live updates, close, reconnect, cancellation and confirmed reset.
+- [x] Redeploy with a test ticket active. Compare the queue, counters, categories, private links, VAPID public key and a synthetic alert subscription before and after.
+- [ ] Check usage for a few days and test wake-up once the account is on Free. Arrange a restorable backup before using any non-disposable data.
 - [ ] Follow the [two-visitor rehearsal](DEMO.md) with a second operator. Use a fresh QR code on the Railway domain and opt in again. Confirm a real Android background notification with the right number and counter, no alert for the other ticket, and a working paper and live-page fallback.
 - [ ] Record the deployed commit, public URL, test date, phone model, OS, browser version, network, results and remaining issues in [PROGRESS.md](PROGRESS.md). Finish Phase 4 when the hosted checks pass and the operator can run the demo unaided and explain all three ways to follow a ticket.
 
