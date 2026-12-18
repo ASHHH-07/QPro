@@ -1,5 +1,14 @@
 # QPro progress
 
+## Workspace release on 18 December 2026
+
+- [x] Owner approved merging the workspace branch and starting with a fresh hosted database. Fast-forward local main from `9e4a1c3` through `ffb595b` without conflicts. Preserve the feature branch.
+- [x] Confirm the latest desk behavior. Staff with reset permission can restart numbering at 1 only after finishing all active and waiting tickets. Authenticator prompts were removed in the reviewed feature commit.
+- [x] Add a Railway release test with a separate data folder, preserved demo database, first issue, encrypted backup, restore, restart and permission checks for all three roles.
+- [x] Pass all 77 backend tests, all 11 Chrome and HTTPS rehearsal suites, dependency checks, Ruff checks and JavaScript syntax checks. Back up the fictional preview, restart it and verify its five sign-ins and sign-outs.
+- [ ] Verify Railway project access, protect the original data, configure the fresh directory and independent credentials, publish main and verify the resulting live deployment. Check the hosted worker and all three account roles before handing over access.
+- [ ] Verify real device delivery, room audio and live payment configuration separately before onboarding customers.
+
 ## Main integration on 18 December 2026
 
 The review branch is `feature/organization-workspaces`. [Open the isolated preview](http://127.0.0.1:5055/login) and follow [the review guide](REVIEW.md). Main and the connected Railway service are outside this review.

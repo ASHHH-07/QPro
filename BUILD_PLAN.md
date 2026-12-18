@@ -2,7 +2,7 @@
 
 Work through the phases in order. Keep a runnable demo at the end of each phase. Use fictional tickets throughout development and testing.
 
-Phases 1–3 are complete. The [workspace integration](REVIEW.md) is pending owner review. Keep the connected main branch and hosted demo unchanged pending approval. For a future release, rehearse [clinic conversion and recovery](CLINIC_UPGRADE.md) first. The [progress tracker](PROGRESS.md) distinguishes local results from earlier hosted checks.
+Phases 1–3 are complete. The [workspace release](REVIEW.md) uses a fresh data directory for the new installation. Retain the old demo directory for rollback. For sites that need existing clinic records, rehearse [clinic conversion and recovery](CLINIC_UPGRADE.md) first. The [progress tracker](PROGRESS.md) distinguishes local results from earlier hosted checks.
 
 ## Railway Free deployment
 

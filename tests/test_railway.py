@@ -1,6 +1,7 @@
 """Run the Railway launcher against disposable storage and a real HTTP listener."""
 
 import os
+import secrets
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import patch
 import requests
 from waitress import create_server
 
-from your_turn import db, serve
+from your_turn import db, maintenance, serve
 
 
 class RailwayTests(unittest.TestCase):
@@ -90,6 +91,59 @@ class RailwayTests(unittest.TestCase):
             serve.railway_service()
         os.environ["YOUR_TURN_PUBLIC_ORIGIN"] = "https://example.org"
         self.assertEqual(serve.railway_service().config["PUBLIC_ORIGIN"], "https://example.org")
+
+    def test_fresh_workspace_release_preserves_previous_volume(self):
+        # A first deployment must not upgrade the demo database in the mount root.
+        prior = self.mount / "queue.sqlite3"
+        prior.write_bytes(b"untouched demo database")
+        data = self.mount / "workspaces"
+        origin = "https://" + self.domain
+        accounts = [
+            ("platform", "superadmin", "YOUR_TURN_SUPER_ADMIN_PASSWORD"),
+            ("local", "admin", "YOUR_TURN_LOCAL_ADMIN_PASSWORD"),
+            ("local", "staff", "YOUR_TURN_STAFF_PASSWORD"),
+        ]
+        passwords = {key: secrets.token_urlsafe(32) for _, _, key in accounts}
+        os.environ.update(
+            passwords,
+            YOUR_TURN_DATA_DIR=str(data),
+            QPRO_BACKUP_PASSPHRASE=secrets.token_urlsafe(32),
+        )
+        app = serve.railway_service()
+        with app.app_context():
+            self.assertEqual(db.queue()["numbering"], {"series": 0, "next_number": 1})
+            self.assertEqual(db.issue()[0], 1)
+            maintenance.maintain()
+            (backup,) = (data / "backups").glob("*.qpro")
+            restored = self.mount / "restored"
+            maintenance.restore(backup, restored)
+        for path in (data, restored):
+            os.environ["YOUR_TURN_DATA_DIR"] = str(path)
+            restarted = serve.railway_service()
+            with restarted.app_context():
+                self.assertEqual(db.queue()["numbering"]["next_number"], 2)
+            for org, username, key in accounts:
+                client = restarted.test_client()
+                client.get("/login", base_url=origin)
+                with client.session_transaction(base_url=origin) as cookie:
+                    csrf = cookie["csrf"]
+                login = client.post(
+                    "/login",
+                    base_url=origin,
+                    data=dict(
+                        organization=org, username=username, password=passwords[key], csrf=csrf
+                    ),
+                )
+                self.assertEqual(login.status_code, 303)
+                for endpoint, allowed in (
+                    ("/platform", org == "platform"),
+                    ("/team", username == "admin"),
+                    ("/api/staff/queue", org == "local"),
+                ):
+                    response = client.get(endpoint, base_url=origin)
+                    self.assertEqual(response.status_code, 200 if allowed else 403)
+        self.assertEqual(prior.read_bytes(), b"untouched demo database")
+        self.assertFalse(list(data.glob("*password.txt")))
 
     def test_edge_and_health_probe(self):
         app = serve.railway_service()

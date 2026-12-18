@@ -2,9 +2,9 @@
 
 QPro helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
 
-This branch is for [local review](REVIEW.md). The [Railway demo](https://qpro.up.railway.app/login) runs separately from `main`. See [progress](PROGRESS.md) for test results and outstanding device checks. Before releasing over an existing clinic installation, follow the [offline migration guide](CLINIC_UPGRADE.md).
+The [Railway service](https://qpro.up.railway.app/login) follows `main`. The [local preview](REVIEW.md) uses separate fictional data. See [progress](PROGRESS.md) for test results and outstanding device checks. Before releasing over an existing clinic installation, follow the [offline migration guide](CLINIC_UPGRADE.md).
 
-## Review the finished branch
+## Review locally
 
 Run `.\.venv\Scripts\python.exe -m your_turn.review` after installing the requirements. Open [the isolated preview](http://127.0.0.1:5055/login) and use the private sign-ins in `instance/review/logins.txt`. The preview includes two fictional queues and 14 days of history. See the [review walkthrough and release instructions](REVIEW.md).
 
