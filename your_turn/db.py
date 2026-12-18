@@ -393,25 +393,6 @@ def check_run(conn, expected):
         raise QueueConflict("The queue changed. Review it and try again.")
 
 
-def reset_queue(revision):
-    """End the service day, including unfinished visits, in one transaction."""
-    with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        if conn.execute("SELECT revision FROM queue_state WHERE id=1").fetchone()[0] != revision:
-            raise QueueConflict("The queue changed. Review it and try again.")
-        conn.execute("""UPDATE service SET outcome='reset' WHERE ticket IN
-                        (SELECT id FROM tickets WHERE status IN ('waiting','called'))""")
-        conn.execute("UPDATE calls SET closed_at=unixepoch() WHERE closed_at IS NULL")
-        closed = conn.execute("""UPDATE tickets SET status='closed',updated_at=unixepoch()
-                                  WHERE status IN ('waiting','called')""").rowcount
-        conn.execute("DELETE FROM push_subscriptions")
-        conn.execute("UPDATE ticket_numbering SET series=series+1,next_number=1 WHERE id=1")
-        if settings()["automatic"]:
-            conn.execute("UPDATE preferences SET last_day=''")
-            rollover(conn)
-        record(conn, "Closed queue and reset numbering", closed)
-
-
 def reset_numbering(expected):
     # Serialize with issue and call operations across every staff desk.
     with get_db() as db:

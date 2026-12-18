@@ -13,7 +13,7 @@ from your_turn.db import get_db
 
 ISSUE = "/api/staff/tickets"
 QUEUE = "/api/staff/queue"
-RESET = QUEUE + "/reset"
+RESET = ISSUE + "/reset"
 CALL = "/api/staff/counters/{}/call-next"
 CLOSE = "/api/staff/tickets/{}/close"
 
@@ -92,9 +92,9 @@ class QueueCase(unittest.TestCase):
 
 
 class QueueTests(QueueCase):
-    def reset(self, revision):
+    def reset(self, numbering):
         return self.client.post(
-            RESET, headers=self.headers, json={"revision": revision, "confirm": True}
+            RESET, headers=self.headers, json={"numbering": numbering, "confirm": True}
         )
 
     def test_reset_preserves_counters_and_isolates_old_tickets(self):
@@ -108,7 +108,10 @@ class QueueTests(QueueCase):
         old, waiting = self.issue("Normal"), self.issue("Priority")
         call = self.post(CALL.format(2)).json
         before = self.client.get(QUEUE).json
-        self.assertEqual(self.reset(before["revision"]).status_code, 204)
+        self.assertEqual(self.reset(before["numbering"]).status_code, 409)
+        self.post(CLOSE.format(call["id"]))
+        self.post(CLOSE.format(self.post(CALL.format(3)).json["id"]))
+        self.assertEqual(self.reset(before["numbering"]).status_code, 200)
         self.start()
         after = self.client.get(QUEUE).json
         self.assertEqual(after["counters"], counters)
@@ -132,52 +135,34 @@ class QueueTests(QueueCase):
         with self.app.app_context():
             self.assertFalse(get_db().execute("PRAGMA foreign_key_check").fetchall())
 
-    def test_reset_requires_current_confirmation(self):
-        self.assertEqual(self.post(RESET).status_code, 400)
-        self.assertEqual(self.reset(False).status_code, 400)
-        revision = self.client.get(QUEUE).json["revision"]
-        self.assertEqual(
-            self.client.post(RESET, headers=self.headers, json={"revision": revision}).status_code,
-            400,
+    def test_removed_queue_reset_cannot_close_tickets(self):
+        called, waiting = self.issue(), self.issue()
+        self.post(CALL.format(1))
+        before = self.client.get(QUEUE).json
+        result = self.client.post(
+            QUEUE + "/reset", headers=self.headers,
+            json={"confirm": True, "revision": before["revision"]},
         )
-        token = self.issue()
-        self.assertEqual(self.reset(revision).status_code, 409)
-        self.assertEqual(self.ticket(token)["status"], "waiting")
-        current = self.client.get(QUEUE).json["revision"]
-        self.assertEqual(self.reset(current).status_code, 204)
-        self.assertEqual(self.reset(current).status_code, 409)
+        self.assertEqual(result.status_code, 404)
+        self.assertEqual(self.client.get(QUEUE).json, before)
+        self.assertEqual(self.ticket(called)["status"], "called")
+        self.assertEqual(self.ticket(waiting)["status"], "waiting")
+
+    def test_concurrent_numbering_resets(self):
+        state = self.client.get(QUEUE).json["numbering"]
+        barrier = threading.Barrier(2, timeout=5)
+
+        def send(credentials):
+            client, headers = credentials
+            barrier.wait()
+            return client.post(RESET, headers=headers, json={"confirm": True, "numbering": state})
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(send, [self.sign_in(), self.sign_in()]))
+        self.assertCountEqual([r.status_code for r in results], [200, 409])
+        self.assertEqual(self.client.get(QUEUE).json["run"], state["series"] + 2)
         results = self.race([ISSUE] * 4)
         self.assertEqual(sorted(r.json["number"] for r in results), [1, 2, 3, 4])
-
-    def test_concurrent_end_of_day_operations(self):
-        peer = self.sign_in()
-        for action in (ISSUE, CALL.format(1), RESET):
-            with self.subTest(action=action):
-                token = self.issue()
-                state = self.client.get(QUEUE).json
-                confirm = {"revision": state["revision"], "confirm": True}
-                barrier = threading.Barrier(2, timeout=5)
-
-                def send(client, headers, path, data):
-                    barrier.wait()
-                    return client.post(path, headers=headers, json=data)
-
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    reset = pool.submit(send, self.client, self.headers, RESET, confirm)
-                    competing = pool.submit(
-                        send, *peer, action, confirm if action == RESET else {"run": state["run"]}
-                    )
-                results = [reset.result().status_code, competing.result().status_code]
-                self.assertEqual(results.count(409), 1)
-                if results[0] == 204 or action == RESET:
-                    self.assertEqual(self.ticket(token)["status"], "closed")
-                    self.assertEqual(self.client.get(QUEUE).json["run"], state["run"] + 1)
-                else:
-                    self.assertEqual(results[1], 201 if action == ISSUE else 200)
-                    self.assertNotEqual(self.ticket(token)["status"], "closed")
-                    self.assertEqual(
-                        self.reset(self.client.get(QUEUE).json["revision"]).status_code, 204
-                    )
 
     def test_upgrade_preserves_prior_ticket_and_call(self):
         token = self.issue()
@@ -203,7 +188,9 @@ class QueueTests(QueueCase):
         self.start()
         self.assertEqual(self.ticket(token)["counter"], 2)
         self.assertEqual(self.ticket(self.issue())["number"], 2)
-        self.assertEqual(self.reset(self.client.get(QUEUE).json["revision"]).status_code, 204)
+        self.post(CLOSE.format(1))
+        self.post(CLOSE.format(self.post(CALL.format(1)).json["id"]))
+        self.assertEqual(self.reset(self.client.get(QUEUE).json["numbering"]).status_code, 200)
         self.assertEqual(self.ticket(self.issue())["number"], 1)
         self.assertEqual(self.ticket(token)["status"], "closed")
 

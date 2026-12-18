@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "टिकटों की गिनती फिर से 1 से शुरू करें?",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "प्रतीक्षा में और सक्रिय सभी टिकट बंद हो जाएँगे। काउंटर और श्रेणियाँ नहीं बदलेंगी।",
-  "Reset queue": "कतार रीसेट करें",
-  "Queue reset. Numbering restarted at 1.": "कतार रीसेट हो गई। गिनती फिर से 1 से शुरू हुई।",
   "The queue changed. Review it and try again.": "कतार बदल गई है। जाँच करके दोबारा कोशिश करें।",
   "Refreshing…": "अपडेट हो रहा है…",
   "Refreshed.": "अपडेट हो गया।",

@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "టికెట్ నంబర్లను మళ్లీ 1 నుంచి ప్రారంభించాలా?",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "వేచి ఉన్న మరియు ప్రస్తుతం సేవ పొందుతున్న అన్ని టికెట్లు మూసివేయబడతాయి. కౌంటర్లు, వర్గాలు మారవు.",
-  "Reset queue": "క్యూను రీసెట్ చేయండి",
-  "Queue reset. Numbering restarted at 1.": "క్యూ రీసెట్ అయింది. నంబర్లు మళ్లీ 1 నుంచి ప్రారంభమయ్యాయి.",
   "The queue changed. Review it and try again.": "క్యూ మారింది. తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
   "Refreshing…": "రిఫ్రెష్ అవుతోంది…",
   "Refreshed.": "రిఫ్రెష్ అయింది.",

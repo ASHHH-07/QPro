@@ -51,8 +51,9 @@ def verify_call(board, language, clips):
 
 
 def check_desk_reset(desk):
-    button = desk.locator("#reset-queue")
-    dialog = desk.get_by_role("dialog", name="Restart ticket numbering at 1?")
+    expect(desk.locator("[data-refresh], #reset-queue, #refresh-dialog")).to_have_count(0)
+    button = desk.locator("#reset-numbering")
+    dialog = desk.get_by_role("dialog", name="Reset ticket numbers?")
     button.click()
     cancel = dialog.get_by_role("button", name="Cancel")
     expect(cancel).to_be_focused()

@@ -1,17 +1,14 @@
 """Exercise failure and recovery on disposable installations only."""
 
 import os
-import re
 import secrets
 import sqlite3
-import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import click
-import pyotp
 
 from your_turn import create_app, db, directory, maintenance, release
 
@@ -38,50 +35,31 @@ class ReliabilityTests(OrganizationCase):
             self.assertEqual(admin.get(QUEUE).status_code, 200)
         self.assertEqual(self.issue_for(admin)[0], 1)
 
-    def test_authenticator_setup_session_expiry_and_password_change(self):
+    def test_existing_accounts_upgrade_to_password_only(self):
         admin = self.create("drift")
-        other = self.login("drift")
-
-        def enroll():
-            page = self.form(admin, "/security", current=self.password, action="enroll")
-            return pyotp.TOTP(re.search("<p>([A-Z2-7]{32})</p>", page.text)[1])
-
-        def confirm(client, otp):
-            return self.form(
-                client, "/security", current=self.password, action="confirm", otp=otp.now()
-            ).status_code
-
-        otp = enroll()
-        self.assertEqual(confirm(other, otp), 400)
-        with patch("your_turn.security.time.time", return_value=time.time() + 605):
-            self.assertEqual(confirm(admin, otp), 400)
-        otp = enroll()
-        self.assertEqual(confirm(admin, otp), 200)
-        self.assertEqual(other.get(QUEUE).status_code, 401)
-        self.assertIn('name="otp"', admin.get("/password").text)
-        fresh = secrets.token_urlsafe(24)
-        data = dict(current=self.password, password=fresh, confirm=fresh)
-        self.assertEqual(self.form(admin, "/password", **data).status_code, 400)
-        with patch("your_turn.security.time.time", return_value=time.time() + 30):
-            self.assertEqual(self.form(admin, "/password", **data, otp=otp.now()).status_code, 303)
-        self.assertEqual(admin.get(QUEUE).status_code, 401)
-        self.login("drift", password=fresh, status=401)
         with self.app.app_context(), directory.directory() as conn:
-            conn.execute("UPDATE accounts SET mfa=? WHERE mfa IS NOT NULL", (b"invalid",))
-        anonymous = self.app.test_client()
-        anonymous.get("/login")
-        with self.assertLogs(self.app.logger, level="ERROR"):
-            self.assertEqual(
-                self.form(
-                    anonymous,
-                    "/login",
-                    username="admin",
-                    organization="drift",
-                    password=fresh,
-                    otp="123456",
-                ).status_code,
-                503,
-            )
+            for column in ("mfa BLOB", "pending BLOB", "pending_session BLOB", "last_step INTEGER"):
+                conn.execute(f"ALTER TABLE accounts ADD COLUMN {column}")
+            conn.execute("UPDATE accounts SET mfa=?, pending=? WHERE username='admin'", (b"old", b"old"))
+            db.ensure_schema()
+            names = {r["name"] for r in conn.execute("PRAGMA table_info(accounts)")}
+            self.assertTrue(names.isdisjoint({"mfa", "pending", "pending_session", "last_step"}))
+        other = self.login("drift")
+        self.login("drift", password="wrong", status=401)
+        for page in (self.app.test_client().get("/login"), admin.get("/password"), admin.get("/security")):
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn('name="otp"', page.text)
+            self.assertNotIn("authenticator", page.text.lower())
+        for action in ("enroll", "confirm", "disable"):
+            self.assertEqual(self.form(admin, "/security", current=self.password, action=action).status_code, 400)
+        fresh = secrets.token_urlsafe(24)
+        data = dict(password=fresh, confirm=fresh)
+        self.assertEqual(self.form(admin, "/password", current="wrong", **data).status_code, 400)
+        self.assertEqual(self.form(admin, "/password", current=self.password, **data).status_code, 303)
+        for client in (admin, other):
+            self.assertEqual(client.get(QUEUE).status_code, 401)
+        self.login("drift", status=401)
+        self.login("drift", password=fresh)
 
     def test_missing_files_never_replaced_on_request_or_restart(self):
         self.issue()

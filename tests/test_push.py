@@ -104,17 +104,18 @@ class PushTests(QueueCase):
                 self.assertNotIn("{", payload["body"])
             self.assertFalse(get_db().execute("PRAGMA foreign_key_check").fetchall())
 
-    def test_reset_cancels_pending_and_waiting_subscriptions(self):
+    def test_rejected_numbering_reset_preserves_alerts(self):
         self.change()
         self.change(token=self.issue())
         self.post(CALL.format(2))
-        revision = self.client.get(QUEUE).json["revision"]
-        response = self.client.post(RESET, headers=self.headers, json={"revision": revision, "confirm": True})
-        self.assertEqual(response.status_code, 204)
+        state = self.client.get(QUEUE).json["numbering"]
+        response = self.client.post(
+            RESET, headers=self.headers, json={"numbering": state, "confirm": True}
+        )
+        self.assertEqual(response.status_code, 409)
         with self.app.app_context():
-            for table in ("pending_alerts", "push_subscriptions"):
-                self.assertIsNone(get_db().execute(f"SELECT * FROM {table}").fetchone())
-            self.assertIsNone(push.take_alert())
+            self.assertEqual(get_db().execute("SELECT count(*) FROM push_subscriptions").fetchone()[0], 2)
+            self.assertIsNotNone(push.take_alert())
 
     def test_custom_counter_uses_public_number_in_push(self):
         self.post("/api/staff/counters/1/delete")

@@ -126,12 +126,7 @@ export function setupDesk(page) {
   const resetError = resetDialog.querySelector("[role=alert]");
   const nextNumber = page.querySelector("#next-number");
   const resetSuccess = page.querySelector("#reset-success");
-  const endQueue = page.querySelector("#reset-queue");
-  const endDialog = document.querySelector("#refresh-dialog");
-  const confirmQueue = endDialog.querySelector("#confirm-queue-reset");
-  const cancelQueue = endDialog.querySelector("#cancel-queue-reset");
-  endQueue.hidden = !rights.has("reset");
-  let resetSnapshot, resetRevision;
+  let resetSnapshot;
   const editor = document.querySelector("#counter-editor");
   const input = editor.querySelector("#counter-name");
   const cancel = editor.querySelector("#cancel-counter");
@@ -181,7 +176,6 @@ export function setupDesk(page) {
 
   function updateReset() {
     reset.disabled = writing || !connected || !previous;
-    endQueue.disabled = confirmQueue.disabled = reset.disabled;
     if (!resetDialog.open) return;
     const busy = previous.waiting.length || previous.counters.some(counter => counter.ticket_id);
     const changed = resetSnapshot.series !== previous.numbering.series ||
@@ -289,7 +283,6 @@ export function setupDesk(page) {
     if (writing || !connected || button.getAttribute("aria-disabled") === "true") return;
     writing = true;
     cancel.disabled = button === save;
-    let success;
     enableActions();
     error = null;
     displayError();
@@ -309,8 +302,6 @@ export function setupDesk(page) {
         error = (await response.json()).error;
       } else if (!response.ok) {
         throw new Error("Action failed");
-      } else if (button === confirmQueue) {
-        success = "Queue reset. Numbering restarted at 1.";
       } else if (button === confirmReset) {
         resetSuccess.hidden = false;
       } else if (button.id === "issue") {
@@ -327,12 +318,11 @@ export function setupDesk(page) {
       const saved = button === save && !editor.open;
       cancel.disabled = false;
       displayError();
-      await refresh({ success });
+      await refresh();
       writing = false;
       if (button === confirmReset) resetDialog.close();
       enableActions();
       if (button === confirmReset) reset.focus();
-      if (button === confirmQueue) endQueue.focus();
       displayError();
       if (button === save && !editor.open && !saved && document.activeElement === document.body) {
         editing.opener.focus();
@@ -408,17 +398,6 @@ export function setupDesk(page) {
       submit(button);
     }
     if (button?.dataset.manage && !button.disabled) openEditor(button);
-  });
-  endQueue.addEventListener("click", () => {
-    resetRevision = previous.revision;
-    resetSuccess.hidden = notice.hidden = true;
-    endDialog.showModal();
-    cancelQueue.focus();
-  });
-  cancelQueue.addEventListener("click", () => endDialog.close());
-  confirmQueue.addEventListener("click", () => {
-    endDialog.close();
-    submit(confirmQueue, { confirm: true, revision: resetRevision });
   });
   reset.addEventListener("click", () => {
     resetSnapshot = previous.numbering;

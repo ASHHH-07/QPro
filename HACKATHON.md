@@ -17,4 +17,4 @@ Use the demo credentials supplied privately with the submission. For a local pre
 
 **Optional test** — Use the globe menu to switch languages on the visitor page. The reception desk can stay in its original language.
 
-Please use fictional tickets. The demo queue may be shared with other judges. Leave other visitors’ tickets alone. Avoid resetting the shared queue. In the workspace build, **Refresh** reads the latest status and **Reset queue** closes outstanding tickets after confirmation.
+Please use fictional tickets. The demo queue may be shared with other judges. Leave other visitors’ tickets alone. The desk updates automatically. Please leave **Reset numbering** for the organizer.

@@ -1,6 +1,6 @@
 {% extends "console.html" %}{% block title %}Recover account{% endblock %}
 {% block console %}<form class="panel narrow" method="post">{{ csrf() }}
-<h1>Recover account</h1><p>Use the code saved from Account security. This ends every session and removes the old authenticator. Staff without a code can request a new invitation from their administrator.</p>
+<h1>Recover account</h1><p>Use the code saved from Account security. This signs you out on every device. Staff without a code can request a new invitation from their administrator.</p>
 <label>Organization code<input name="organization" required></label>
 <label>Username<input name="username" autocomplete="username" required></label>
 <label>Recovery code<input name="recovery" type="password" autocomplete="off" required></label>

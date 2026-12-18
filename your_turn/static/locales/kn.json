@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "ಟಿಕೆಟ್ ಸಂಖ್ಯೆಯನ್ನು ಮತ್ತೆ 1 ರಿಂದ ಪ್ರಾರಂಭಿಸಬೇಕೇ?",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "ಕಾಯುತ್ತಿರುವ ಮತ್ತು ಸಕ್ರಿಯವಾಗಿರುವ ಎಲ್ಲ ಟಿಕೆಟ್‌ಗಳು ಮುಚ್ಚುತ್ತವೆ. ಕೌಂಟರ್‌ಗಳು ಮತ್ತು ವರ್ಗಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.",
-  "Reset queue": "ಸರತಿಯನ್ನು ಮರುಹೊಂದಿಸಿ",
-  "Queue reset. Numbering restarted at 1.": "ಸರತಿಯನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ. ಸಂಖ್ಯೆ ಮತ್ತೆ 1 ರಿಂದ ಪ್ರಾರಂಭವಾಗಿದೆ.",
   "The queue changed. Review it and try again.": "ಸರತಿ ಬದಲಾಗಿದೆ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "Refreshing…": "ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ…",
   "Refreshed.": "ನವೀಕರಿಸಲಾಗಿದೆ.",

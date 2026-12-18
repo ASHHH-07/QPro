@@ -12,6 +12,7 @@ def check_reset(browser, origin, password):
     desk.get_by_label("Username").fill("staff")
     desk.get_by_label("Password").fill(password)
     desk.get_by_role("button", name="Sign in").click()
+    expect(desk.locator("[data-refresh], #reset-queue, #refresh-dialog")).to_have_count(0)
     reset = desk.locator("#reset-numbering")
     dialog = desk.locator("#reset-dialog")
     confirm = dialog.locator("#confirm-reset")

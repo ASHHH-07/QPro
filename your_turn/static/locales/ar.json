@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "هل تريد بدء ترقيم التذاكر من 1 مجددًا؟",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "سيتم إغلاق جميع التذاكر المنتظرة والنشطة. ستبقى الشبابيك والفئات كما هي.",
-  "Reset queue": "إعادة ضبط الطابور",
-  "Queue reset. Numbering restarted at 1.": "تمت إعادة ضبط الطابور. بدأ الترقيم من 1.",
   "The queue changed. Review it and try again.": "تغيّر الطابور. راجعه وحاول مرة أخرى.",
   "Refreshing…": "جارٍ التحديث…",
   "Refreshed.": "تم التحديث.",

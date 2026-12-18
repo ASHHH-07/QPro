@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "Reprendre la numérotation des tickets à 1 ?",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "Tous les tickets en attente et en cours seront clôturés. Les guichets et les catégories seront conservés.",
-  "Reset queue": "Réinitialiser la file",
-  "Queue reset. Numbering restarted at 1.": "File réinitialisée. La numérotation reprend à 1.",
   "The queue changed. Review it and try again.": "La file a changé. Vérifiez-la et réessayez.",
   "Refreshing…": "Actualisation en cours…",
   "Refreshed.": "Données actualisées.",

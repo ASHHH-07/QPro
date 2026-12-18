@@ -56,7 +56,6 @@ def protect_sessions():
                 permission = {
                     "main.manage_counter": "manage",
                     "main.reset_numbering": "reset",
-                    "main.reset_queue": "reset",
                     "main.service_action": "serve",
                     "main.issue": "issue",
                     "main.call_next": "serve",
@@ -253,16 +252,6 @@ def ticket_push(clinic=None):
 @bp.get("/api/staff/queue")
 def staff_queue():
     return db.queue()
-
-
-@bp.post("/api/staff/queue/reset")
-def reset_queue():
-    data = staff_data()
-    revision = data.get("revision")
-    if data.get("confirm") is not True or type(revision) is not int or not 0 <= revision < 2**63:
-        abort(400, "Invalid request.")
-    db.reset_queue(revision)
-    return "", 204
 
 
 @bp.post("/api/staff/tickets/reset")

@@ -55,10 +55,6 @@ def initialize(*, allow_bootstrap):
         conn.executescript("BEGIN IMMEDIATE;\n" + schema.read())
         for table, additions in {
             "accounts": [
-                "mfa BLOB",
-                "pending BLOB",
-                "pending_session BLOB",
-                "last_step INTEGER DEFAULT 0",
                 "recovery BLOB",
                 "permissions TEXT DEFAULT 'issue,serve,manage,reset'",
             ],
@@ -67,6 +63,11 @@ def initialize(*, allow_bootstrap):
             "organizations": ["parent TEXT REFERENCES organizations(id)", "until INTEGER"],
         }.items():
             columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if table == "accounts":
+                # Discard obsolete authenticator secrets on existing installations.
+                for name in ("mfa", "pending", "pending_session", "last_step"):
+                    if name in columns:
+                        conn.execute(f"ALTER TABLE accounts DROP COLUMN {name}")
             for column in additions:
                 if column.split()[0] not in columns:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
@@ -270,7 +271,7 @@ def authenticate(code, username, password):
     conn = directory()
     row = conn.execute(
         """
-        SELECT a.id,a.password,a.enabled,o.active,a.mfa,a.last_step FROM accounts a
+        SELECT a.id,a.password,a.enabled,o.active FROM accounts a
         JOIN enabled_orgs o ON o.id=a.org WHERE o.code=? AND a.username=?
         """,
         (code, username),
@@ -280,29 +281,14 @@ def authenticate(code, username, password):
     valid = check_password_hash((row and row["password"]) or fallback, password)
     if not valid or not row or not row["password"] or not row["enabled"] or not row["active"]:
         return False
-    step = None
-    if row["mfa"]:
-        from .security import valid_step
-
-        step = valid_step(row, request.form.get("otp", ""))
-        if step is None:
-            return False
     sid = secrets.token_urlsafe(32)
     with conn:
         conn.execute("DELETE FROM sessions WHERE expires<=unixepoch()")
-        if (
-            step is not None
-            and not conn.execute(
-                "UPDATE accounts SET last_step=? WHERE id=? AND mfa=? AND last_step<?",
-                (step, row["id"], row["mfa"], step),
-            ).rowcount
-        ):
-            return False
         result = conn.execute(
             """
             INSERT INTO sessions (digest,account,expires,started,device)
             SELECT ?,a.id,unixepoch()+?,unixepoch(),? FROM accounts a JOIN enabled_orgs o ON a.org=o.id
-            WHERE a.id=? AND a.enabled=1 AND o.active=1 AND a.password=? AND a.mfa IS ?
+            WHERE a.id=? AND a.enabled=1 AND o.active=1 AND a.password=?
         """,
             (
                 digest(sid),
@@ -310,7 +296,6 @@ def authenticate(code, username, password):
                 request.user_agent.string[:120],
                 row["id"],
                 row["password"],
-                row["mfa"],
             ),
         )
         if not result.rowcount:

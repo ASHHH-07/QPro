@@ -11,7 +11,6 @@ from contextlib import closing
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
-import pyotp
 from cryptography.exceptions import InvalidTag
 from openpyxl import load_workbook
 
@@ -24,20 +23,9 @@ from .test_queue import CALL, CLOSE, ISSUE, QUEUE
 class ProductTests(OrganizationCase):
     def test_security_recovery_and_replay(self):
         user = self.create("cobalt")
-        page = self.form(user, "/security", current=self.password, action="enroll")
-        seed = re.search("<p>([A-Z2-7]{32})</p>", page.text)[1]
-        otp = pyotp.TOTP(seed)
-        code = otp.now()
-        page = self.form(user, "/security", current=self.password, action="confirm", otp=code)
+        page = self.form(user, "/security", current=self.password, action="recovery")
         key = re.search('id="recovery" readonly value="([\\w-]+)"', page.text)[1]
-        who = self.app.test_client()
-        who.get("/login")
-        args = dict(organization="cobalt", username="admin", password=self.password)
-        self.assertEqual(self.form(who, "/login", **args).status_code, 401)
-        self.assertEqual(self.form(who, "/login", **args, otp=code).status_code, 401)
-        with patch("your_turn.security.time.time", return_value=time.time() + 30):
-            valid = otp.at(time.time())
-            self.assertEqual(self.form(who, "/login", **args, otp=valid).status_code, 303)
+        who = self.login("cobalt")
         other = self.app.test_client()
         other.get("/recover")
         fresh = secrets.token_urlsafe()
@@ -81,7 +69,7 @@ class ProductTests(OrganizationCase):
         self.activate(code)
         staff = self.login("north", "assistant")
         self.issue_for(staff)
-        for path in (CALL.format(1), "/api/staff/counters", ISSUE + "/reset", QUEUE + "/reset"):
+        for path in (CALL.format(1), "/api/staff/counters", ISSUE + "/reset"):
             self.assertEqual(self.form(staff, path).status_code, 403)
         for path in ("/business", "/reports", "/workspace", "/billing"):
             self.assertEqual(staff.get(path).status_code, 403)

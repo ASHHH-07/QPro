@@ -1,8 +1,4 @@
 {
-  "Restart ticket numbering at 1?": "ടിക്കറ്റ് നമ്പർ വീണ്ടും 1 മുതൽ തുടങ്ങണോ?",
-  "All waiting and active tickets will close. Counters and categories will stay the same.": "കാത്തിരിക്കുന്നതും നിലവിൽ സജീവമായതുമായ എല്ലാ ടിക്കറ്റുകളും അടയ്ക്കും. കൗണ്ടറുകളും വിഭാഗങ്ങളും മാറില്ല.",
-  "Reset queue": "ക്യൂ പുനഃക്രമീകരിക്കുക",
-  "Queue reset. Numbering restarted at 1.": "ക്യൂ പുനഃക്രമീകരിച്ചു. നമ്പർ വീണ്ടും 1 മുതൽ തുടങ്ങുന്നു.",
   "The queue changed. Review it and try again.": "ക്യൂ മാറിയിട്ടുണ്ട്. പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
   "Refreshing…": "പുതുക്കുന്നു…",
   "Refreshed.": "പുതുക്കി.",

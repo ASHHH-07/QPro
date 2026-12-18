@@ -185,9 +185,7 @@ input {
 }
 #next-number { color: var(--ink); font-size: 1.15rem; margin-inline-start: 4px; }
 #reset-success { color: var(--green); font-weight: 600; }
-#reset-queue, #reset-numbering { font-size: .88rem; padding: 8px 12px; color: var(--ink); }
-#reset-queue { color: #912e20; }
-#reset-queue:enabled:hover { border-color: #a03223; background: #fff3ef; }
+#reset-numbering { font-size: .88rem; padding: 8px 12px; color: var(--ink); }
 #reset-dialog .buttons { flex-wrap: wrap; }
 .count, .badge {
   display: inline-flex;
@@ -262,11 +260,6 @@ button:disabled, button[aria-disabled="true"], .call[aria-disabled="true"]:hover
 }
 dialog, .personal { width: min(460px, 92%); color: inherit; padding: 0; text-align: center; }
 dialog::backdrop { background: #0d292d80; }
-#refresh-dialog { padding: 28px; text-align: start; }
-#refresh-question { text-wrap: balance; }
-#refresh-dialog .buttons { margin-top: 24px; justify-content: flex-end; flex-wrap: wrap; }
-#confirm-queue-reset:enabled { color: white; background: #a23120; border-color: #a23120; }
-#confirm-queue-reset:enabled:hover { background: #812819; }
 [data-refresh][aria-busy] { cursor: progress; }
 @media (prefers-reduced-motion: no-preference) {
   [data-refresh][aria-busy] .icon { animation: spin 1s linear infinite; }
@@ -409,7 +402,6 @@ dialog { max-height: 92dvh; overflow-y: auto; }
   .console { padding: 28px 0; }
 }
 
-.otp { margin-top: 16px; color: var(--green); cursor: pointer; }
 .workspace-head,.fields,.check,.options label,.shortcuts { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .workspace-head { justify-content:space-between; }
 .link-button,.shortcuts a { color:var(--green); border:1px solid #b4d3cd; background:white; border-radius:10px; padding:10px 16px; }

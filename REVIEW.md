@@ -22,7 +22,7 @@ To start the preview again from the project directory, run `.\.venv\Scripts\pyth
 
 ### Administration
 
-- **Account → Security** enables authenticator codes and one-use recovery. Store the recovery code offline. Finish setup within 10 minutes in the same browser session. Use a fresh 30-second code for sign-in, security changes and password changes. Switching branches and completing security changes invalidate the previous session cookie. Forgot password consumes the saved recovery code, ends all sessions and removes the old authenticator. Immediately enroll again. A lost owner password and lost recovery code together require operator-led recovery outside the web app.
+- **Account → Recovery code and active sessions** lets you generate a single-use recovery code or sign out other devices. Keep the code private. Using it from **Forgot your password?** resets your password and ends all sessions. Generate a new recovery code after signing in again.
 - **Team** assigns staff permissions for issue, service, counter management and reset. The original administrator can invite delegated administrators. Changing permissions or resetting access ends affected sessions. An owner cannot be replaced from the Super Admin console.
 - **Workspace** controls public name, logo, display message and theme, ticket prefix, time zone, hours, holidays, self-service, retention and optional daily rollover. Prefixes are visual. Spoken calls and push alerts use numeric identifiers. Self-service is off until enabled. Hours govern visitor signups, leaving the desk usable outside those hours. Automatic numbering resets on the next desk refresh or issue after the date changes and the queue is empty. Existing service continues across midnight.
 - **Branches** have unique codes, separate teams and isolated operational databases. A main organization admin can switch into a branch and back. Refresh other tabs after switching. A branch can have its own administrator. The platform manages the parent subscription only.
@@ -33,7 +33,7 @@ To start the preview again from the project directory, run `.\.venv\Scripts\pyth
 ## Review the integrated features
 
 - Sign in as Super Admin and open **Organizations → Manage** for a fictional organization. Change its name and check that its code stays fixed. A custom public title set in **Workspace** still takes precedence on visitor screens.
-- With two desks in one fictional organization, open **Reset queue** on the first desk. Issue a ticket on the other, then confirm on the first. Expect a warning and the new ticket to remain. Reopen the dialog and cancel, then try a confirmed reset. The next ticket should be 1 with the existing prefix. Check the other organization's queue is unchanged. **Reset numbering** still requires an empty queue.
+- With two desks in one fictional organization, open **Reset numbering** on an empty queue. Issue a ticket on the other desk. The first desk updates automatically and blocks confirmation. Call and close the ticket, then reopen **Reset numbering** and confirm. The next ticket should be 1 with the existing prefix. Check the other organization's queue is unchanged.
 - Run `python -m tests.browser_clinics` for a separate temporary conversion of two clinics. It checks old printed links, organization renaming, competing desks, a fresh reset and reuse of Ticket 1. See [clinic migration](CLINIC_UPGRADE.md) before planning any hosted upgrade.
 
 ## Release and operations
@@ -63,7 +63,7 @@ The sender checks hourly for cleanup and one encrypted backup per UTC date. The 
 .\.venv\Scripts\python.exe -m flask --app your_turn restore instance/backups/manual.qpro instance/verified-restore
 ```
 
-These commands use the default local installation. The destination must be new. Supply the original backup passphrase when restoring on another host. Back up externally provided signing and VAPID secrets separately. Restore checks the complete set of databases in a temporary folder before making the destination available. It verifies workspace identities, clears sessions, pending authenticator setups, unclaimed invitations, queued alerts and stale worker status, and generates new display credentials. Existing passwords, enabled authenticators and recovery codes reflect the snapshot date. Reconcile account changes since that date before allowing access. Review financial records and expired links before bringing a restored copy online. For rollback, stop writes and restore the corresponding application version and data together.
+These commands use the default local installation. The destination must be new. Supply the original backup passphrase when restoring on another host. Back up externally provided signing and VAPID secrets separately. Restore checks the complete set of databases in a temporary folder before making the destination available. It verifies workspace identities, clears sessions, unclaimed invitations, queued alerts and stale worker status, and generates new display credentials. Existing passwords and recovery codes reflect the snapshot date. Reconcile account changes since that date before allowing access. Review financial records and expired links before bringing a restored copy online. For rollback, stop writes and restore the corresponding application version and data together.
 
 ### Billing integration
 

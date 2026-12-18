@@ -347,7 +347,7 @@ def member(account):
         if action == "invite" and not row["enabled"]:
             check_seats(conn, org)
         conn.execute(
-            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,mfa=NULL,pending=NULL,pending_session=NULL,last_step=0,recovery=NULL
+            """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,recovery=NULL
                         WHERE id=? AND org=?""",
             (account, org),
         )
@@ -381,18 +381,14 @@ def password():
     conn = identities.directory()
     account = g.actor["id"]
     if request.method == "GET":
-        active = conn.execute(
-            "SELECT mfa IS NOT NULL FROM accounts WHERE id=?", (account,)
-        ).fetchone()
-        return render_template("password.html", active=active and active[0])
+        return render_template("password.html")
     identities.throttle(identities.digest(f"password/{account}"))
-    row, step = check_current(conn, account)
+    current = check_current(conn, account)
     hashed = new_password()
     with start_change():
         if not conn.execute(
-            """UPDATE accounts SET password=?,pending=NULL,pending_session=NULL,last_step=?
-               WHERE id=? AND password=? AND mfa IS ? AND last_step=?""",
-            (hashed, step or 0, account, row["password"], row["mfa"], row["last_step"]),
+            "UPDATE accounts SET password=? WHERE id=? AND password=?",
+            (hashed, account, current),
         ).rowcount:
             abort(409)
         conn.execute("DELETE FROM sessions WHERE account=?", (account,))

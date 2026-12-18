@@ -146,7 +146,7 @@ def validate_restored(conn):
 def clear_restored_access(conn):
     conn.execute("DELETE FROM sessions")
     columns = {r[1] for r in conn.execute("PRAGMA table_info(accounts)")}
-    for column in ("invite", "expires", "pending", "pending_session"):
+    for column in ("invite", "expires", "mfa", "pending", "pending_session"):
         if column in columns:
             conn.execute(f"UPDATE accounts SET {column}=NULL")
     if conn.execute(
@@ -222,10 +222,6 @@ def maintain():
         conn.execute("DELETE FROM failures WHERE expires<=unixepoch()")
         conn.execute("DELETE FROM registrations WHERE created<unixepoch()-2592000")
         conn.execute("UPDATE accounts SET invite=NULL WHERE expires<unixepoch()")
-        conn.execute("""UPDATE accounts SET pending=NULL,pending_session=NULL
-                        WHERE pending IS NOT NULL AND NOT EXISTS (
-                          SELECT 1 FROM sessions WHERE digest=accounts.pending_session
-                          AND account=accounts.id AND expires>unixepoch())""")
         if failed:
             conn.execute("UPDATE worker_status SET maintenance=NULL WHERE id=1")
         else:

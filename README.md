@@ -37,9 +37,7 @@ If the demo is stopped, follow the [launch instructions](TECHNICAL_GUIDE.md#temp
 
 On the staff desk, finish all waiting and active tickets. Under **Waiting list**, select **Reset numbering**. Check the confirmation and choose **Yes, reset**. **Next ticket** changes to **1**. The next visitor receives Ticket 1, then 2, 3 and so on across all categories.
 
-If visits remain unfinished and the day must end, choose **Reset queue**. Confirm only after checking the waiting list and open calls. This closes all outstanding tickets in the current workspace and clears queued alerts. Another desk changing the queue invalidates your confirmation. **Refresh** only reads the latest queue.
-
-Both resets require reset permission. Cancel or press Escape to leave the queue alone. Both preserve counters, categories, accounts, history and original ticket expiry times. Automatic daily numbering is optional in **Workspace** and waits for an empty queue.
+The desk updates automatically. Resetting requires reset permission and an empty queue. Cancel or press Escape to leave numbering unchanged. Counters, categories, accounts, history and original ticket expiry times are preserved. Automatic daily numbering is optional in **Workspace** and waits for an empty queue.
 
 ## Route tickets by category
 

@@ -16,7 +16,7 @@ from werkzeug.security import generate_password_hash
 from your_turn import create_app, db, directory, maintenance, push
 from your_turn.migrate_clinics import migrate
 
-from .test_queue import ISSUE, QUEUE, RESET
+from .test_queue import CALL, CLOSE, ISSUE, QUEUE, RESET
 
 FIXTURES = Path(__file__).parent / "fixtures"
 KEY = "ba00123456789abc"
@@ -126,12 +126,12 @@ class ClinicConversion(unittest.TestCase):
         self.assertEqual(desk.post(ISSUE, headers=headers).json["number"], 2)
         current = peer.get(QUEUE).json
         self.assertEqual(len(current["waiting"]), 1)
-        self.assertEqual(
-            desk.post(
-                RESET, headers=headers, json=dict(confirm=True, revision=current["revision"])
-            ).status_code,
-            204,
-        )
+        payload = dict(confirm=True, numbering=current["numbering"])
+        self.assertEqual(desk.post(RESET, headers=headers, json=payload).status_code, 409)
+        self.assertEqual(desk.post(CLOSE.format(2), headers=headers).status_code, 204)
+        called = desk.post(CALL.format(1), headers=headers).json
+        self.assertEqual(desk.post(CLOSE.format(called["id"]), headers=headers).status_code, 204)
+        self.assertEqual(desk.post(RESET, headers=headers, json=payload).status_code, 200)
         self.assertEqual(peer.get(QUEUE).json["numbering"]["next_number"], 1)
         self.assertEqual(local.get(QUEUE).json["counters"][0]["ticket_id"], 2)
 
