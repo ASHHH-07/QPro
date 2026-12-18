@@ -6,7 +6,7 @@ QPro helps people take a number and find the right counter when called. Each ser
 
 ## Run the public demo
 
-Open the [staff desk](https://qpro-production-1f13ca11.up.railway.app/staff) and [room display](https://qpro-production-1f13ca11.up.railway.app/board). Use fictional tickets. Sign in as `staff` with the Railway demo password. The deployment PC has a private copy in `instance/railway/staff-password.txt`.
+Open the [staff desk](https://qpro.up.railway.app/staff) and [room display](https://qpro.up.railway.app/board). Use fictional tickets. Sign in as `staff` with the Railway demo password. The deployment PC has a private copy in `instance/railway/staff-password.txt`.
 
 Enable sound on the board. Issue a fresh ticket, scan the QR code with a phone and allow notifications. Wait for confirmation before switching apps. Call the ticket at Counter 2, verify the alert and close the ticket. Use the [rehearsal](DEMO.md) for the full test. The Railway service runs independently of the PC.
 

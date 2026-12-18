@@ -1,6 +1,6 @@
 # QPro progress
 
-**Phase 4 in progress — 18 December 2026.** The [Railway demo](https://qpro-production-1f13ca11.up.railway.app/staff) is live. Continue with the [phone and independent operator rehearsal](DEMO.md) and the [remaining hosting checks](BUILD_PLAN.md#railway-free-deployment). Audio and UI work follow the hosted tests.
+**Phase 4 in progress — 18 December 2026.** The [Railway demo](https://qpro.up.railway.app/staff) is live. Continue with the [phone and independent operator rehearsal](DEMO.md) and the [remaining hosting checks](BUILD_PLAN.md#railway-free-deployment). Audio and UI work follow the hosted tests.
 
 ## Railway deployment — 18 December 2026
 
