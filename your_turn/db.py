@@ -4,27 +4,79 @@ import secrets
 import sqlite3
 import time
 import unicodedata
+from pathlib import Path
 
 import click
 from flask import current_app, g
 from flask.cli import with_appcontext
 
 
+def directory():
+    # The original queue file also holds the clinic and account directory.
+    if "directory" not in g:
+        g.directory = connect(current_app.config["DATABASE"])
+    return g.directory
+
+
+def connect(path, *, existing=False):
+    if existing:
+        path = Path(path).resolve().as_uri() + "?mode=rw"
+    connection = sqlite3.connect(path, timeout=5, uri=existing)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def clinic_path(key):
+    if not re.fullmatch("[0-9a-f]{16}", key):
+        raise ValueError("Invalid clinic key.")
+    return Path(current_app.config["DATABASE"]).with_name(f"clinic-{key}.sqlite3")
+
+
 def get_db():
+    key = g.get("clinic_key", "")
+    if not key:
+        return directory()
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"], timeout=5)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        # A missing file must never silently start a new queue.
+        g.db = connect(clinic_path(key), existing=True)
     return g.db
 
 
 def close_db(error=None):
     if "db" in g:
         g.pop("db").close()
+    if "directory" in g:
+        g.pop("directory").close()
 
 
 def ensure_schema():
-    db = get_db()
+    db = directory()
+    _ensure_queue(db)
+    with db, current_app.open_resource("directory.sql", mode="r") as schema:
+        db.executescript("BEGIN IMMEDIATE;\n" + schema.read())
+    for key, in db.execute("SELECT key FROM clinics WHERE key != ''"):
+        connection = connect(clinic_path(key), existing=True)
+        try:
+            _ensure_queue(connection)
+        finally:
+            connection.close()
+
+
+def create_clinic(key, name):
+    db = directory()
+    path = clinic_path(key)
+    with db:
+        db.execute("INSERT INTO clinics (key, name) VALUES (?, ?)", (key, name))
+        path.touch(mode=0o600, exist_ok=False)
+        connection = connect(path, existing=True)
+        try:
+            _ensure_queue(connection)
+        finally:
+            connection.close()
+
+
+def _ensure_queue(db):
     # Upgrade both the two- and eight-language schemas. Rename both sides
     # of the foreign key so pending deliveries survive the migration.
     version = db.execute("PRAGMA user_version").fetchone()[0]

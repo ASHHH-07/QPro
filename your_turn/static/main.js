@@ -62,8 +62,8 @@ function setupTicket(page) {
     form.addEventListener("submit", event => {
       event.preventDefault();
       const link = input.value.trim();
-      const prefix = location.origin + "/ticket#";
-      if (link.startsWith(prefix) && /^[\w-]{43}$/.test(link.slice(prefix.length))) {
+      if (link.startsWith(location.origin + "/") &&
+          /^\/ticket(?:\/[0-9a-f]{16})?#[\w-]{43}$/.test(link.slice(location.origin.length))) {
         input.value = "";
         location.replace(link);
       } else {

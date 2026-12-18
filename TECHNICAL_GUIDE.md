@@ -8,6 +8,7 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 
 | Route | Access | Purpose |
 | --- | --- | --- |
+| `/clinics` | Owner session | Create and rename clinics, add staff, reset passwords and disable or enable accounts. |
 | `/staff` | Staff session | Issue tickets, call next, and close active tickets. |
 | `/board` | Public | Display and announce active calls. |
 | `/ticket#<private-token>` | Link holder | Load one ticket and manage optional alerts. |
@@ -25,6 +26,18 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | `PUT /api/ticket/push` and `DELETE /api/ticket/push` | Ticket token | Save or remove Web Push alert details for the ticket. |
 
 Use a sign-in page to establish the staff session. Protect staff actions against cross-site requests and validate inputs on the server. Generate ticket tokens using a cryptographically secure random generator. Read the token from the URL fragment on the ticket page and send it in the `Authorization` header when requesting ticket data. Store its hash and reject expired tokens. Keep tokens, request authorization headers, and push details out of logs. Serve private ticket responses with `Cache-Control: no-store`.
+
+## Clinic accounts
+
+Set `YOUR_TURN_OWNER_PASSWORD` to a separate strong random secret in the service environment to enable the `owner` account. Leave it unset to disable management. Rotate this secret through the same environment. Restart the service after changes. Staff credentials never grant owner access. Old single-login sessions require a fresh sign-in after upgrading.
+
+The original `staff` account uses its configured password until the owner changes it on the management page. After a change, the stored hash takes precedence over the original environment variable or file. New staff passwords use Werkzeug password hashes. Resetting or disabling an account invalidates existing sessions at the next request. Each staff username belongs to one clinic. Use separate browser profiles to operate different clinics simultaneously.
+
+The original queue database holds the clinic directory and staff accounts alongside its existing queue. Each new clinic gets a sibling `clinic-<key>.sqlite3` file. Preserve the entire data directory and credentials together. For a consistent offline backup stop the service before copying. Run `init-db` after upgrading locally. Hosted startup prepares all registered queues automatically.
+
+The original board and ticket URLs remain valid. Other clinics use `/board/<key>`, `/api/board/<key>`, `/ticket/<key>#<token>`, `/api/ticket/<key>` and `/api/ticket/<key>/push`. The key identifies a public board. Private tickets still require a matching bearer token. Staff endpoints always resolve the clinic from the signed-in account. The single sender checks each clinic and includes its public board key in notifications for additional clinics.
+
+Run `python -m tests.browser_clinics` for the isolated HTTPS owner and two-clinic rehearsal.
 
 ## Data and queue rules
 

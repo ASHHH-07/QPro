@@ -18,7 +18,7 @@
       <div class="brand" lang="en">
         <img width="38" height="38" src="{{ url_for('static', filename='mark.svg') }}" alt="">
         QPro
-        {% if request.endpoint != 'main.login' %}
+        {% if request.endpoint not in ('main.login', 'main.clinics') %}
         <span class="badge" id="live" hidden></span>
         {% endif %}
       </div>
@@ -34,7 +34,7 @@
           </select>
         </label>
         {% block actions %}
-          <a href="{{ url_for('main.board') }}" target="_blank" rel="noopener">
+          <a href="{{ url_for('main.board', clinic=g.clinic_key or None) }}" target="_blank" rel="noopener">
             {{ icon('screen') }} <span data-t>Room display</span> {{ icon('external') }}
           </a>
         {% endblock %}
@@ -42,7 +42,7 @@
     </div>
   </header>
   <noscript>Enable JavaScript for live updates. <span lang="hi">लाइव अपडेट के लिए JavaScript चालू करें।</span></noscript>
-  {% if request.endpoint != 'main.login' %}
+  {% if request.endpoint not in ('main.login', 'main.clinics') %}
   <div id="connection" role="status" aria-atomic="true"></div>
   {% endif %}
   {% block content %}{% endblock %}

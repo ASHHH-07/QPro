@@ -57,9 +57,10 @@
 {% endmacro %}
 
 {% block content %}
-<main class="wrap desk" data-queue="{{ url_for('.staff_queue') }}">
+<main class="wrap desk" data-queue="{{ url_for('.staff_queue') }}" data-user="{{ session.username }}">
   <div class="heading row">
     <div>
+      <p class="eyebrow identity"><bdi>{{ g.clinic_name }}</bdi> · <bdi>{{ session.username }}</bdi></p>
       <h1 data-t>Reception desk</h1>
       <p data-t>Call visitors in order of arrival within each category.</p>
     </div>
@@ -127,7 +128,7 @@
 <dialog id="receipt" aria-labelledby="issued">
   <button class="text dismiss" aria-label="Close" autofocus>{{ icon('close') }}</button>
   <div class="stub">
-    <p class="eyebrow"><bdi lang="en">QPro</bdi> · <span data-t>Clinic reception</span></p>
+    <p class="eyebrow identity"><bdi lang="en">QPro</bdi> · <bdi>{{ g.clinic_name }}</bdi></p>
     <h2 id="issued"><span data-t>Ticket</span> <span id="number"></span></h2>
     <div id="receipt-category"></div>
     <p data-t>Watch the room display for your number.</p>

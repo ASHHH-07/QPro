@@ -22,7 +22,7 @@ export function setupAlerts(token) {
   let on = false;
 
   async function request(method, data, extra = {}) {
-    const response = await fetch("/api/ticket/push", {
+    const response = await fetch(panel.dataset.push, {
       method, credentials: "omit", redirect: "error", cache: "no-store",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...extra },
       body: JSON.stringify(data), signal: AbortSignal.timeout(10000),

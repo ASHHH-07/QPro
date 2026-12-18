@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Clinics and staff{% endblock %}
+{% block actions %}
+  <form action="{{ url_for('.logout') }}" method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button class="text">{{ icon('logout') }} <span data-t>Sign out</span></button>
+  </form>
+{% endblock %}
+
+{% macro fields(action, clinic='', user='') %}
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="clinic" value="{{ clinic }}">
+  {% if user %}<input type="hidden" name="username" value="{{ user }}">{% endif %}
+{% endmacro %}
+
+{% macro credentials(clinic, user='') %}
+  <form method="post" class="credentials">
+    {{ fields('password' if user else 'add', clinic, user) }}
+    {% if not user %}
+      <label>Username
+        <input name="username" autocomplete="off" autocapitalize="none" required
+               pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}" maxlength="32">
+      </label>
+      <p>Use 3–32 letters or digits. Dots, underscores and hyphens are allowed after the first character. Each username must be unique across all clinics.</p>
+    {% endif %}
+    <label>New password
+      <input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+    </label>
+    <p>Use 12–128 characters.{% if user %} Saving signs this user out on all devices.{% endif %}</p>
+    <label>Confirm password
+      <input type="password" name="confirm" minlength="12" maxlength="128" autocomplete="new-password" required>
+    </label>
+    <button class="primary">{{ 'Save password' if user else 'Create account' }}</button>
+  </form>
+{% endmacro %}
+
+{% block content %}
+<main class="wrap management" lang="en" dir="ltr">
+  <div class="heading">
+    <p class="eyebrow">Owner</p>
+    <h1>Clinics and staff</h1>
+    <p>Each clinic has its own queue and room display. Staff in the same clinic share tickets, counters and categories.</p>
+  </div>
+  {% for type, message in get_flashed_messages(with_categories=true) %}
+    <p role="alert" class="{{ type }}">{{ message }}</p>
+  {% endfor %}
+  <details class="panel new-clinic">
+    <summary>Add clinic</summary>
+    <form method="post">
+      {{ fields('create') }}
+      <label>Clinic name<input dir="auto" name="name" maxlength="32" required></label>
+      <p>Visitors will see this name on the room display and tickets.</p>
+      <button class="primary">Create clinic</button>
+    </form>
+  </details>
+  {% for clinic in clinics %}
+    <section class="panel clinic" aria-labelledby="clinic-{{ loop.index }}">
+      <div class="row">
+        <h2 id="clinic-{{ loop.index }}" dir="auto">{{ clinic.name }}</h2>
+        <a href="{{ url_for('.board', clinic=clinic.key or None) }}" target="_blank" rel="noopener">
+          {{ icon('screen') }} Room display {{ icon('external') }}
+        </a>
+      </div>
+      <details>
+        <summary>Rename clinic</summary>
+        <form method="post">
+          {{ fields('rename', clinic.key) }}
+          <label>Public clinic name<input dir="auto" name="name" value="{{ clinic.name }}" maxlength="32" required></label>
+          <button>Save name</button>
+        </form>
+      </details>
+      {% for user in clinic.users %}
+        <div class="member">
+          <div class="row">
+            <strong>{{ user.username }}</strong>
+            <span class="badge {{ 'free' if user.enabled else 'busy' }}">{{ 'Active' if user.enabled else 'Disabled' }}</span>
+          </div>
+          <details>
+            <summary>Manage {{ user.username }}</summary>
+            {{ credentials(clinic.key, user.username) }}
+            <form method="post">
+              {{ fields('disable' if user.enabled else 'enable', clinic.key, user.username) }}
+              <button>{{ 'Disable' if user.enabled else 'Enable' }} account</button>
+            </form>
+          </details>
+        </div>
+      {% else %}
+        <p>No staff yet.</p>
+      {% endfor %}
+      <details class="new-account">
+        <summary>Add staff to <bdi>{{ clinic.name }}</bdi></summary>
+        {{ credentials(clinic.key) }}
+      </details>
+    </section>
+  {% endfor %}
+</main>
+{% endblock %}

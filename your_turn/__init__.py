@@ -67,6 +67,7 @@ def create_app(test_config=None, *, data_dir=None, public_origin=None):
         DATABASE=instance / "queue.sqlite3",
         SECRET_KEY=os.environ.get("YOUR_TURN_SECRET_KEY"),
         STAFF_PASSWORD=os.environ.get("YOUR_TURN_STAFF_PASSWORD"),
+        OWNER_PASSWORD=os.environ.get("YOUR_TURN_OWNER_PASSWORD"),
         TICKET_LIFETIME=24 * 60 * 60,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_NAME="your_turn_session",

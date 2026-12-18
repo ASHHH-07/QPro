@@ -6,9 +6,19 @@ QPro helps people take a number and find the right counter when called. Each ser
 
 ## Run the public demo
 
-Open the [staff desk](https://qpro.up.railway.app/staff) and [room display](https://qpro.up.railway.app/board). Use fictional tickets. Sign in as `staff` with the Railway demo password. The deployment PC has a private copy in `instance/railway/staff-password.txt`.
+Open the [staff desk](https://qpro.up.railway.app/staff) and sign in with your staff account. Choose **Room display** on the desk to open the correct board for your clinic. The [original room display](https://qpro.up.railway.app/board) belongs to the first clinic. Use fictional tickets.
 
 Enable sound on the board. Issue a fresh ticket, scan the QR code with a phone and allow notifications. Wait for confirmation before switching apps. Call the ticket at Counter 2, verify the alert and close the ticket. Use the [rehearsal](DEMO.md) for the full test. The Railway service runs independently of the PC.
+
+## Clinics and staff
+
+Sign in as `owner` on the [same sign-in page](https://qpro.up.railway.app/login) to manage clinics and accounts. The owner page is in English. Sign out before switching users or use a separate browser profile for each account.
+
+- Choose **Add clinic** for a separate waiting list, ticket sequence, counters, categories and room display. Use a public name that visitors can see on boards and tickets.
+- Choose **Add staff** inside an existing clinic to share its desk. Usernames are unique across clinics. **Refresh** affects everyone in that clinic only.
+- Expand **Manage** beside a username to set a new password or disable access. Either action signs that user out. Keep the owner password private.
+
+See the [technical guide](TECHNICAL_GUIDE.md#clinic-accounts) for setup and storage.
 
 ## Temporary PC-hosted alternative
 

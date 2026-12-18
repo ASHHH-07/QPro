@@ -207,6 +207,7 @@ export function setupDesk(page) {
   }
 
   const refresh = watch(page.dataset.queue, {
+    options: { headers: { "X-Desk-User": page.dataset.user } },
     render,
     unauthorized: () => location.reload(),
     connectionChanged(live) {

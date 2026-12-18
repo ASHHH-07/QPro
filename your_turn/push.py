@@ -13,12 +13,12 @@ import click
 import requests
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from flask import abort, current_app
+from flask import abort, current_app, g
 from flask.cli import with_appcontext
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 
-from .db import QueueConflict, get_db, token_hash
+from .db import QueueConflict, directory, get_db, token_hash
 
 ALERT_SECONDS = 60
 # Accept only provider subscription URLs, with no alternate port or URL authority.
@@ -195,6 +195,9 @@ def deliver(alert):
     ttl = deadline - int(time.time())
     if ttl <= 0:
         return
+    payload = {"title": title, "body": body, "lang": alert["language"]}
+    if g.get("clinic_key"):
+        payload["clinic"] = g.clinic_key
     try:
         with ProviderSession() as session:
             webpush(
@@ -202,7 +205,7 @@ def deliver(alert):
                     "endpoint": alert["endpoint"],
                     "keys": {"auth": alert["auth"], "p256dh": alert["p256dh"]},
                 },
-                data=json.dumps({"title": title, "body": body, "lang": alert["language"]}),
+                data=json.dumps(payload),
                 vapid_private_key=current_app.extensions["vapid"],
                 vapid_claims={"sub": current_app.config["VAPID_SUBJECT"]},
                 requests_session=session,
@@ -232,11 +235,26 @@ def send_alerts():
 
 def process_alerts(stop):
     while not stop.is_set():
+        sent = False
         try:
-            alert = take_alert()
-            if alert:
-                deliver(alert)
-                continue
+            keys = directory().execute("SELECT key FROM clinics").fetchall()
         except sqlite3.OperationalError:
             current_app.logger.warning("Push queue unavailable. Check init-db.")
-        stop.wait(1)
+            stop.wait(1)
+            continue
+        # One alert per clinic per pass. Provider cleanup uses the same queue
+        # that claimed the subscription, even when numeric IDs coincide.
+        for key, in keys:
+            if stop.is_set():
+                return
+            with current_app.app_context():
+                g.clinic_key = key
+                try:
+                    alert = take_alert()
+                    if alert:
+                        deliver(alert)
+                        sent = True
+                except sqlite3.OperationalError:
+                    current_app.logger.warning("Clinic push queue unavailable.")
+        if not sent:
+            stop.wait(1)

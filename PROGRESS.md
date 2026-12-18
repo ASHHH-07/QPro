@@ -2,6 +2,12 @@
 
 **Phase 4 in progress — 18 December 2026.** The [Railway demo](https://qpro.up.railway.app/staff) is live. Continue with the [phone and independent operator rehearsal](DEMO.md) and the [remaining hosting checks](BUILD_PLAN.md#railway-free-deployment). Audio and UI work follow the hosted tests.
 
+## Clinic accounts — 18 December 2026
+
+The owner can add clinics and manage individual staff logins. Staff in the same clinic share one queue. Other clinics have independent counters, categories, ticket numbers, resets, boards and private ticket links. The original queue keeps its existing URLs.
+
+All 42 backend tests passed locally. Chrome verified owner setup at 360 px, a second clinic’s desk, ticket and board, and loss of access after disabling a staff login. The original browser rehearsal, simulated push and accessibility checks also passed. Real phone delivery on Railway still needs verification.
+
 ## Railway deployment — 18 December 2026
 
 - **Release.** First deployed the runtime files from GitHub commit `e1781b4` by CLI. The service uses one instance, a 500 MB volume at `/data` and a new demo queue. Local tickets, passwords and keys stayed on the PC.

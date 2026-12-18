@@ -17,8 +17,8 @@
 {% endmacro %}
 
 {% block content %}
-<main class="wrap board" data-board="{{ url_for('.board_data') }}" data-run="{{ run }}">
-  <p class="eyebrow" data-t>Clinic reception</p>
+<main class="wrap board" data-board="{{ url_for('.board_data', clinic=g.clinic_key or None) }}" data-run="{{ run }}">
+  <p class="eyebrow identity" dir="auto">{{ g.clinic_name }}</p>
   <h1 data-t>Now calling</h1>
   <div id="board-update" aria-live="polite" aria-atomic="true">
     <div class="calls">

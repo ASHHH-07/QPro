@@ -7,6 +7,8 @@ from flask import (
     Blueprint,
     abort,
     current_app,
+    flash,
+    g,
     redirect,
     render_template,
     request,
@@ -15,21 +17,35 @@ from flask import (
 )
 from werkzeug.exceptions import HTTPException
 
-from . import db, push
+from . import accounts, db, push
 
 bp = Blueprint("main", __name__)
 
 
 @bp.before_request
 def protect_staff():
-    protected = request.path.startswith("/api/staff/") or request.endpoint in (
-        "main.staff",
-        "main.logout",
-    )
-    if protected and not session.get("staff"):
-        if request.endpoint == "main.staff":
+    staff_api = request.path.startswith("/api/staff/")
+    endpoint = request.endpoint
+    if staff_api or endpoint in ("main.staff", "main.logout", "main.clinics", "main.login"):
+        role = accounts.restore()
+        if endpoint == "main.login" and role:
+            return redirect(url_for(".clinics" if role == "owner" else ".staff"))
+        if not role and endpoint in ("main.staff", "main.clinics") and request.method != "POST":
             return redirect(url_for(".login"))
-        abort(401, "Please sign in again.")
+        if not role and endpoint != "main.login":
+            abort(401, "Please sign in again.")
+        if endpoint == "main.clinics" and role != "owner":
+            abort(403)
+        if role == "owner" and endpoint == "main.staff":
+            return redirect(url_for(".clinics"))
+        if staff_api and role != "staff":
+            abort(401, "Please sign in again.")
+        # Another tab may have switched accounts since the desk was rendered.
+        if staff_api and request.headers.get("X-Desk-User", session["username"]) != session["username"]:
+            abort(401, "Session changed.")
+    elif endpoint in ("main.board", "main.board_data", "main.ticket", "main.ticket_data",
+                       "main.ticket_push"):
+        accounts.select_public_clinic(request.view_args.pop("clinic", ""))
     if request.method == "POST":
         expected = session.get("csrf")
         supplied = request.headers.get("X-CSRF-Token") or request.form.get("csrf", "")
@@ -85,19 +101,9 @@ def index():
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    if session.get("staff"):
-        return redirect(url_for(".staff"))
     if request.method == "POST":
-        password = request.form.get("password", "").encode()
-        if (
-            secrets.compare_digest(
-                password, current_app.config["STAFF_PASSWORD"].encode()
-            )
-            and request.form.get("username") == "staff"
-        ):
-            session.clear()
-            session.update(staff=True, csrf=secrets.token_urlsafe())
-            return redirect(url_for(".staff"), 303)
+        if accounts.sign_in(request.form.get("username", ""), request.form.get("password", "")):
+            return redirect(url_for(".clinics" if session["username"] == "owner" else ".staff"), 303)
         return render_template(
             "login.html", error="Incorrect username or password."
         ), 401
@@ -116,11 +122,24 @@ def staff():
     return render_template("staff.html", **db.queue())
 
 
+@bp.route("/clinics", methods=["GET", "POST"])
+def clinics():
+    if request.method == "POST":
+        try:
+            flash(accounts.manage(request.form), "success")
+        except ValueError as exc:
+            flash(str(exc), "error")
+        return redirect(url_for(".clinics"), 303)
+    return render_template("clinics.html", clinics=accounts.list_clinics())
+
+
+@bp.get("/board/<clinic>")
 @bp.get("/board")
 def board():
     return render_template("board.html", **db.board())
 
 
+@bp.get("/ticket/<clinic>")
 @bp.get("/ticket")
 def ticket():
     return render_template("ticket.html")
@@ -131,6 +150,7 @@ def ticket_worker():
     return current_app.send_static_file("ticket-worker.js")
 
 
+@bp.get("/api/board/<clinic>")
 @bp.get("/api/board")
 def board_data():
     snapshot = db.board()
@@ -146,6 +166,7 @@ def ticket_token():
     return match[1]
 
 
+@bp.get("/api/ticket/<clinic>")
 @bp.get("/api/ticket")
 def ticket_data():
     row = db.find_ticket(ticket_token())
@@ -154,6 +175,7 @@ def ticket_data():
     return row
 
 
+@bp.route("/api/ticket/<clinic>/push", methods=["GET", "PUT", "DELETE"])
 @bp.route("/api/ticket/push", methods=["GET", "PUT", "DELETE"])
 def ticket_push():
     token = ticket_token()
@@ -187,7 +209,7 @@ def issue():
     category = data.get("category")
     number, token = db.issue(category, data.get("run"))
     origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
-    link = origin + url_for(".ticket", _anchor=token)
+    link = origin + url_for(".ticket", clinic=g.clinic_key or None, _anchor=token)
     # Keep the bearer link inside the no-store response. No QR service or URL logs.
     return {
         "number": number,

@@ -135,6 +135,20 @@ input {
 .login button { width: 100%; margin-top: 30px; }
 .error { background: #fff1ec; color: #972d16; border-radius: 10px; padding: 14px; margin: 16px 0; }
 .desk { padding-bottom: 44px; }
+.identity { text-transform: none; letter-spacing: .04em; overflow-wrap: anywhere; font-size: .9rem; }
+.management { max-width: 760px; margin-bottom: 60px; overflow-wrap: anywhere; }
+.management .panel { margin-top: 18px; padding: 22px; }
+.management .row { flex-wrap: wrap; }
+.management summary, .management a { cursor: pointer; color: var(--green); font-weight: 600; }
+.management summary { padding-block: 10px; }
+.management summary:hover { text-decoration: underline; }
+.management .new-clinic { padding-block: 10px; background: var(--mint); }
+.management form { max-width: 460px; }
+.management input { display: block; margin-top: 6px; font-weight: 400; }
+.management form p { font-size: .9rem; }
+.management button { margin: 14px 0 6px; }
+.management .success { background: var(--mint); color: var(--green); padding: 14px; border-radius: 10px; }
+.member, .new-account { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
 .heading { margin: 48px 0 34px; gap: 20px; }
 .heading > div:first-child { flex: 1 1 250px; }
 .heading .buttons { flex-wrap: wrap; justify-content: flex-end; }
