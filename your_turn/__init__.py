@@ -44,6 +44,9 @@ def configure_origin(app, origin):
 
     @app.before_request
     def require_public_origin():
+        if (request.host == app.config.get("HEALTHCHECK_HOST") and request.path == "/healthz"
+                and request.method in ("GET", "HEAD")):
+            return
         if not request.is_secure or request.host != authority:
             abort(400, "Use the configured HTTPS address.")
 
