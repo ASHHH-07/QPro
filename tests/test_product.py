@@ -53,7 +53,7 @@ class ProductTests(OrganizationCase):
         self.assertEqual(self.issue_for(a)[0], 2)
         self.form(a, "/switch", branch="")
         self.assertEqual(self.issue_for(a)[0], 1)
-        self.assertEqual(self.form(a, "/branch", code="mountain", name="Mountain").status_code, 409)
+        self.assertEqual(self.form(a, "/branch", code="mountain", name="Mountain").status_code, 200)
         code = self.invite_code(self.form(a, "/team", username="manager", role="admin"))
         self.activate(code)
         manager = self.login("north", "manager")
@@ -189,11 +189,13 @@ class ProductTests(OrganizationCase):
         self.assertNotIn("Please renew", b.get("/billing").text)
         self.form(self.root, "/business/reply", id=1, message="Confirmed")
         self.assertIn("Confirmed", a.get("/billing").text)
-        self.form(
-            self.root, "/business/plans", plan="Standard", price=800, seats=6, branches=2, days=30
-        )
+        for invalid in ("", "0", "-5", "1.5", "1000000"):
+            self.assertEqual(
+                self.form(self.root, "/business/invoice", code="first", amount=invalid).status_code,
+                400,
+            )
         self.assertEqual(
-            self.form(self.root, "/business/invoice", plan="Standard", code="first").status_code,
+            self.form(self.root, "/business/invoice", amount="800", code="first").status_code,
             303,
         )
         with self.app.app_context(), directory.directory() as conn:
@@ -233,14 +235,11 @@ class ProductTests(OrganizationCase):
                     ).status_code,
                     204,
                 )
-        with self.app.app_context():
-            until = (
-                directory.directory()
-                .execute("SELECT until FROM organizations WHERE code='first'")
-                .fetchone()[0]
-            )
-            self.assertAlmostEqual((until - time.time()) / 86400, 60, places=2)
-        self.assertIn("Standard", a.get("/billing").text)
+        billing = a.get("/billing").text
+        self.assertIn("Paid ", billing)
+        self.assertIn("INR 800", billing)
+        self.assertNotIn("Standard", billing)
+        self.assertEqual(self.issue_for(a)[0], 1)
 
     def test_parallel_queues_and_auto_reset(self):
         a, b = self.create("red"), self.create("blue")

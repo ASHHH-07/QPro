@@ -81,8 +81,11 @@ class PushTests(QueueCase):
             args = send.call_args.kwargs
             self.assertEqual(args["subscription_info"]["endpoint"], ENDPOINT)
             self.assertEqual(json.loads(args["data"]), {
-                "title": "टिकट 1", "body": "काउंटर 2 पर जाएँ", "lang": "hi"
+                "title": "टिकट 1", "body": "काउंटर 2 पर जाएँ", "lang": "hi",
+                "ref": hashlib.sha256(hashlib.sha256(self.token.encode()).digest()).hexdigest()[:32],
             })
+            self.assertNotIn(self.token, args["data"])
+            self.assertEqual(args["headers"]["Urgency"], "high")
             self.assertTrue(0 < args["ttl"] <= 60)
 
     def test_all_languages_and_pending_alert_migration(self):

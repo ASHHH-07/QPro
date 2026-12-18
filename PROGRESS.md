@@ -1,5 +1,15 @@
 # QPro progress
 
+## Ticket alerts and organization access · 18 December 2026
+
+**Ready for deployment review.** The earlier Railway entry below describes the previous release.
+
+- A notification tap returns to the matching ticket tab. With the tab closed, the visitor gets the timestamped notification text. Opening the app directly offers local QR scanning. The manual link entry form is gone.
+- Waiting visitors who enable alerts can preview the foreground chime. The page shows a call banner. Web Push requests sound, vibration and high urgency, subject to phone and browser settings.
+- The login heading is **Sign in**. All active organizations share the same features. Old access dates, staff quotas and branch quotas no longer apply. Roles, suspension, queue isolation and historical invoices remain in place. New service invoices are independent of access.
+- Passed 59 selected backend tests, five additional partial checks, Chrome desk, visitor, QR, notification, language, accessibility and restart checks, and simulated Edge notification delivery. Password changes and numbering resets were excluded. The test queues were disposable.
+- Pending after rollout — test an actual phone with the browser in the background. Record banner, sound, vibration, notification tap with the ticket open and closed, and any OS settings changed. Verify QR capture from the installed iOS app. Keep the existing hands-on printer and room listening checks open until confirmed.
+
 ## Railway workspace demo · 18 December 2026
 
 **Live for fictional visits** at [QPro](https://qpro.up.railway.app/login). Production runs GitHub main commit [93fb2ba368f502c8d50f416eb63af549cc4b7175](https://github.com/ASHHH-07/QPro/commit/93fb2ba368f502c8d50f416eb63af549cc4b7175), deployment `d91d78b4-ae09-43de-9aa9-a7dc13df8f3c`. One Waitress instance runs the sender and maintenance worker. The GitHub deployment trigger remains paused pending owner approval. The documentation update does not change the deployed build.

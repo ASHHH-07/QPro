@@ -53,6 +53,10 @@ Use a sign-in page to establish the staff session. Protect staff actions against
 
 ## Phase 3 Web Push
 
+A waiting visitor who enables alerts can hear a short chime when the open page changes to called. An in-page banner shows the ticket and counter. Use **Play sample** to check the chime or unlock browser audio after a reload. In the background QPro requests a high-urgency notification with sound and vibration. The operating system and browser decide which signals appear. On Android, check the browser's site notification category, sound, pop-up setting and Do Not Disturb. Test both an open tab and a closed tab.
+
+QR photos are decoded locally with [jsQR 1.4.0](https://www.npmjs.com/package/jsqr/v/1.4.0), loaded only when scanning. The bundled distribution and Apache 2.0 license are under `your_turn/static/vendor`. No QR image is uploaded. Only same-origin QPro ticket paths with correctly formatted fragments can open.
+
 Run `init-db` after upgrading from Phase 2. It adds the two tables without clearing tickets. The first app startup generates `instance/vapid.pem`. Keep this file private and stable across restarts. To supply your own P-256 key, set `YOUR_TURN_VAPID_KEY_FILE` to its PEM path in both processes. Set `YOUR_TURN_VAPID_SUBJECT` to a monitored `mailto:` contact for the sender. The local default is a demo placeholder.
 
 Run the sender alongside Flask from the same checkout in a second terminal.
@@ -64,7 +68,7 @@ Run the sender alongside Flask from the same checkout in a second terminal.
 - The browser registers a service worker scoped to `/ticket` and requests permission only on a tap. GET accepts an optional `X-Subscription-ID` containing the SHA-256 hex digest of the current endpoint. PUT accepts the browser subscription JSON with an extra `language` field (`en`, `hi`, `ml`, `ta`, `kn`, `te`, `mr`, `bn`, `fr`, `de`, `es`, `pt`, `it` or `ar`). A language change uses `If-Match: *` to update an existing subscription only. DELETE takes JSON containing `endpoint`. Removing one ticket leaves other tickets on the same browser untouched.
 - The sender checks for jobs every second, including after restarts. It removes expired subscriptions using the earlier of browser expiry and ticket expiry. Only supported Google FCM, Mozilla and Apple Web Push URLs are accepted. Redirects are disabled. Provider responses 404 and 410 retire that subscription.
 - The sender claims a job before network I/O and makes one attempt with a five-second network timeout. Alerts expire 60 seconds after the call or sooner if the subscription expires. A crash after claiming or a provider failure can lose that alert. Closing or opting out cannot recall a notification already in flight. The board and live page continue independently.
-- Notifications contain the ticket number and counter in the chosen language. Tapping a notification and launching the installed app both open `/ticket` without credentials, so the visitor can paste their original private link in the installed app. The worker does not cache pages or store tokens. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
+- Notifications contain the ticket number and counter in the chosen language. Tapping a notification focuses the matching live tab using a one-way fingerprint of the random ticket key. If the tab has closed, the worker hands only the time and notification text to a read-only view. This handoff expires in memory after 15 seconds. A bare `/ticket` offers QR scanning. No ticket credential goes in the notification, local storage or worker cache. [MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [pywebpush](https://pypi.org/project/pywebpush/)
 
 ## Local setup
 
@@ -148,7 +152,7 @@ For Android development with a single authorized USB device or emulator, another
 1. Enable **Notify me when it's my turn** on a waiting ticket. Confirm that alerts are on. Open a different ticket on a second device.
 2. Switch to another app on the first device. Call the first ticket at Counter 2. Check for one notification with the matching number and counter and none on the other device.
 3. On a separate ticket, try **Turn off alerts**. Then use a fresh permission context to deny alerts. In both cases, confirm the live page and board still show the call.
-4. On iPhone or iPad, copy the private link in Safari. Choose **Share → Add to Home Screen**. Open QPro from its icon, paste the link, select **Open ticket** and enable alerts. Repeat the background check. [Apple WebKit guide](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
+4. On iPhone or iPad, choose **Share → Add to Home Screen** in Safari. Open QPro from its icon, scan the ticket QR at reception and enable alerts. Repeat the background check. [Apple WebKit guide](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
 ## Phase 4 deployment
 

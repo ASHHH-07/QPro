@@ -270,9 +270,6 @@ def reset_numbering():
 
 @bp.post("/api/staff/tickets")
 def issue():
-    from .workspace import entitlement
-
-    entitlement(g.actor["valid_until"])
     data = staff_data()
     category = data.get("category")
     number, token = db.issue(

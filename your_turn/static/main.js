@@ -4,9 +4,44 @@ import { setupPreview } from "./sound.js";
 import { setupBoard } from "./board.js";
 import { setupDesk } from "./desk.js";
 import { setupAlerts } from "./alerts.js";
+import { setupScanner } from "./scanner.js";
+
+function showCall(page, id) {
+  // Install the listener before requesting the single-use handoff.
+  const label = page.querySelector("#ticket-number");
+  const status = page.querySelector("#status");
+  const message = page.querySelector("#message");
+  page.querySelector("[data-refresh]").hidden = true;
+  const fallback = () => {
+    navigator.serviceWorker?.removeEventListener("message", receive);
+    history.replaceState(null, "", "/ticket");
+    setupTicket(page);
+  };
+  const timer = setTimeout(fallback, 5000);
+  function receive(event) {
+    const data = event.data;
+    if (data?.id !== id || event.origin !== location.origin) return;
+    clearTimeout(timer);
+    navigator.serviceWorker.removeEventListener("message", receive);
+    history.replaceState(null, "", "/ticket");
+    page.dataset.state = "called";
+    for (const node of [label, status]) {
+      node.lang = data.lang;
+      node.dir = data.dir;
+    }
+    label.textContent = data.title;
+    status.textContent = data.body;
+    // This is a timestamped receipt, never a claim that the call is still live.
+    message.textContent = t("Called") + " · " + new Date(data.timestamp || Date.now()).toLocaleString();
+    setupScanner(page);
+  }
+  navigator.serviceWorker?.addEventListener("message", receive);
+  navigator.serviceWorker?.getRegistration().then(reg => reg?.active?.postMessage({ call: id })).catch(() => {});
+}
 
 function setupTicket(page) {
   const fragment = location.hash.slice(1);
+  if (/^call-[0-9a-f-]{36}$/.test(fragment)) return showCall(page, fragment.slice(5));
   const token = page.dataset.legacyOrg && fragment ? page.dataset.legacyOrg + "." + fragment : fragment;
   const ticketKey = /^(?:[0-9a-f]{32}\.)?[\w-]{43}$/;
   const alerts = setupAlerts(token);
@@ -37,8 +72,8 @@ function setupTicket(page) {
     logo.hidden = !ticket?.logo;
     if (ticket?.logo) logo.src = ticket.logo;
     if (!token) {
-      status.textContent = t("Open ticket");
-      message.textContent = t("Copy the link from your browser to open this ticket here.");
+      status.textContent = "";
+      message.textContent = "";
     } else if (ticket === null) {
       status.textContent = t("Ticket unavailable");
       message.textContent = t("This link is invalid or expired. Please ask reception for help.");
@@ -70,26 +105,11 @@ function setupTicket(page) {
   }
 
   document.addEventListener("languagechange", display);
-  window.addEventListener("hashchange", () => location.reload());
   if (!token) {
-    // The installed app starts at /ticket, without any visitor credential.
-    const form = page.querySelector("#open-ticket");
-    const input = form.querySelector("input");
-    form.hidden = false;
-    input.addEventListener("input", () => input.setCustomValidity(""));
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-      const link = input.value.trim();
-      const local = link.startsWith(location.origin + "/ticket") ? link.slice(location.origin.length) : "";
-      if ((local.startsWith("/ticket#") && ticketKey.test(local.slice(8))) ||
-          /^\/ticket\/[0-9a-f]{16}#[\w-]{43}$/.test(local)) {
-        input.value = "";
-        location.replace(link);
-      } else {
-        input.setCustomValidity(t("Paste a ticket link from this site."));
-        input.reportValidity();
-      }
-    });
+    setupScanner(page);
+    page.querySelector("[data-refresh]").hidden = true;
+    display();
+    return;
   }
   if (!ticketKey.test(token)) return invalid();
   display();
@@ -99,10 +119,22 @@ function setupTicket(page) {
     render(data) {
       // Leave the live region alone on unchanged polls.
       if (JSON.stringify(ticket) === JSON.stringify(data)) return;
+      const called = ticket?.status === "waiting" && data.status === "called";
       ticket = data;
       display();
-      alerts(ticket.status === "waiting");
+      alerts(ticket.status === "waiting", called);
+      const banner = page.querySelector("#call-banner");
+      if (called) {
+        banner.textContent = heading.textContent + " · " + region.querySelector("#status").textContent;
+        banner.hidden = false;
+        setTimeout(() => { banner.hidden = true; }, 8000);
+      } else if (ticket.status !== "called") {
+        banner.hidden = true;
+      }
     },
+  });
+  navigator.serviceWorker?.addEventListener("message", event => {
+    if (event.data?.refreshTicket) refresh();
   });
   async function change(data) {
     const result = page.querySelector("#visitor-result");
@@ -127,7 +159,10 @@ function setupTicket(page) {
 
 await setupLanguage();
 const page = document.querySelector("main");
-if (page.hasAttribute("data-ticket")) setupTicket(page);
+if (page.hasAttribute("data-ticket")) {
+  window.addEventListener("hashchange", () => location.reload());
+  setupTicket(page);
+}
 if (page.hasAttribute("data-board")) setupBoard(page);
 const preview = page.querySelector("#announcement-preview");
 if (preview) setupPreview(preview);

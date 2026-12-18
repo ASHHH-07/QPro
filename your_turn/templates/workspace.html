@@ -1,9 +1,9 @@
 {% extends "console.html" %}{% block title %}Workspace{% endblock %}
 {% block console %}
-<div class="workspace-head"><div><p class="eyebrow">{{ g.actor.code }} · {{ g.actor.tier }}</p>
+<div class="workspace-head"><div><p class="eyebrow">{{ g.actor.code }}</p>
 <h1>{{ g.actor.name }}</h1><p>Set up this location and its visitor experience.</p></div>
 {% if g.actor.home!=g.actor.org %}<form method="post" action="/switch">{{ csrf() }}<button>Return to main location</button></form>
-{% elif owner %}<a class="link-button" href="/billing">Plan &amp; support →</a>{% endif %}</div>
+{% elif owner %}<a class="link-button" href="/billing">Billing &amp; support →</a>{% endif %}</div>
 <div class="split">
 <form method="post" enctype="multipart/form-data" class="panel">{{ csrf() }}
 <h2>Visitor experience</h2>

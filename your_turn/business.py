@@ -58,7 +58,6 @@ def access():
         abort(401)
     if request.endpoint in (
         "business.business",
-        "business.plans",
         "business.decline",
         "business.issue_invoice",
         "business.reply",
@@ -118,7 +117,6 @@ def listing(platform=False):
         utc=utc,
         invoices=invoices,
         support=support,
-        plans=conn.execute("SELECT * FROM plans ORDER BY rowid").fetchall(),
         can_pay=stripe_enabled(),
     )
 
@@ -137,7 +135,7 @@ def business():
         orgs=orgs,
         totals=totals,
         registrations=conn.execute("SELECT * FROM registrations ORDER BY created").fetchall(),
-        active=sum(o["active"] and (o["until"] is None or o["until"] > time.time()) for o in orgs),
+        active=sum(o["active"] for o in orgs),
     )
 
 
@@ -149,62 +147,28 @@ def decline():
     return redirect("/business", 303)
 
 
-@bp.post("/business/plans")
-def plans():
-    try:
-        seats, branches, price, days = [
-            int(field(k)) for k in ("seats", "branches", "price", "days")
-        ]
-        if not (
-            1 <= seats <= 10000
-            and 0 <= branches <= 500
-            and 0 <= price <= 999999
-            and 1 <= days <= 366
-        ):
-            raise ValueError
-    except ValueError:
-        abort(400, "Check plan limits, price and duration.")
-    name = field("plan")
-    if name not in auth.PLANS or (name == "Trial" and price):
-        abort(400)
-    with start_change() as conn:
-        conn.execute(
-            "UPDATE plans SET seats=?,branches=?,price=?,days=? WHERE name=?",
-            (seats, branches, price, days, name),
-        )
-        auth.audit("Updated plan", name)
-    flash("Plan saved. Existing invoices and expiry dates are unchanged.")
-    return redirect("/business", 303)
-
-
 @bp.post("/business/invoice")
 def issue_invoice():
+    amount = field("amount")
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", amount):
+        abort(400, "Enter a whole rupee amount between 1 and 999999.")
     with start_change() as conn:
         org = conn.execute(
             "SELECT id FROM organizations WHERE code=? AND parent IS NULL AND id!='platform'",
             (field("code"),),
         ).fetchone()
-        plan = conn.execute("SELECT * FROM plans WHERE name=?", (field("plan"),)).fetchone()
-        if not org or not plan:
+        if not org:
             abort(400)
-        if plan["name"] == "Trial":
+        try:
+            # Retain the invoice format used by existing installations.
             conn.execute(
-                "UPDATE organizations SET plan='Trial',until=max(coalesce(until,0),unixepoch())+? WHERE id=?",
-                (plan["days"] * 86400, org["id"]),
+                "INSERT INTO invoices(id,org,plan,amount,days) VALUES(?,?,'QPro',?,0)",
+                (secrets.token_hex(10), org["id"], int(amount)),
             )
-            auth.audit("Granted trial", field("code"))
-        else:
-            if not plan["price"]:
-                abort(400, "Configure a plan price before invoicing.")
-            try:
-                conn.execute(
-                    "INSERT INTO invoices(id,org,plan,amount,days) VALUES(?,?,?,?,?)",
-                    (secrets.token_hex(10), org["id"], plan["name"], plan["price"], plan["days"]),
-                )
-            except sqlite3.IntegrityError:
-                abort(409, "An unpaid invoice already exists.")
-            auth.audit("Issued invoice", field("code"))
-    flash("Subscription record updated.")
+        except sqlite3.IntegrityError:
+            abort(409, "An unpaid invoice already exists.")
+        auth.audit("Issued invoice", field("code"))
+    flash("Service invoice issued.")
     return redirect("/business", 303)
 
 
@@ -236,7 +200,7 @@ def invoice(uid):
             f"Invoice {uid}",
             utc(row["created"]),
             row["name"] + " (" + row["code"] + ")",
-            f"{row['plan']} membership for {row['days']} days",
+            f"QPro service for {row['days']} days" if row["days"] else "QPro service",
             f"Total INR {row['amount']:,}",
             "Paid " + utc(row["paid"]) if row["paid"] else "Awaiting payment",
         ]
@@ -256,10 +220,6 @@ def credit(conn, row, reference, actor):
     except sqlite3.IntegrityError:
         abort(409, "This transaction is already recorded.")
     if changed.rowcount:
-        conn.execute(
-            "UPDATE organizations SET plan=?,until=max(coalesce(until,0),unixepoch())+? WHERE id=?",
-            (row["plan"], row["days"] * 86400, row["org"]),
-        )
         auth.audit("Payment recorded", row["id"], org="platform", username=actor)
 
 
@@ -307,7 +267,7 @@ def checkout(uid):
                         "price_data": {
                             "currency": "inr",
                             "unit_amount": row["amount"] * 100,
-                            "product_data": {"name": "QPro " + row["plan"]},
+                            "product_data": {"name": "QPro service"},
                         },
                         "quantity": 1,
                     }

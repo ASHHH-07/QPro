@@ -8,7 +8,7 @@ Run the [local setup](README.md#run-locally), including `init-db`. Use [Sign in]
 
 | Organization code | Username | Initial password file | Access |
 |---|---|---|---|
-| `platform` | `superadmin` | `super-admin-password.txt` | Organization names, codes, access status, plan labels and platform events |
+| `platform` | `superadmin` | `super-admin-password.txt` | Organization names, codes, access status and platform events |
 | `local` | `admin` | `local-admin-password.txt` | Original queue, team, staff invitations and room display link rotation |
 | `local` | `staff` | `staff-password.txt` | Original reception desk and room display |
 
@@ -27,7 +27,7 @@ Use separate browser profiles or devices for concurrent staff accounts. Tabs wit
 
 ### Manage the service
 
-The **Organizations** screen shows onboarding status, expiry and plan. **Business** handles applications, account and branch limits, trial periods, renewal invoices and support. Suspending access requires typing the organization code. It invalidates sessions, unclaimed invitations and display links. The organization is omitted from alert processing. Resuming preserves the queue, but staff must sign in again and replace invalid invitations. Original private ticket links can work again until their normal expiry. An already delivered alert cannot be recalled.
+The **Organizations** screen shows onboarding and access status. Every active organization has the same features, with permissions set by role. **Business** handles applications, optional service invoices and support. Billing never changes workspace access. Suspending access requires typing the organization code. It invalidates sessions, unclaimed invitations and display links. The organization is omitted from alert processing. Resuming preserves the queue, but staff must sign in again and replace invalid invitations. Original private ticket links can work again until their normal expiry. An already delivered alert cannot be recalled.
 
 ## Access and data boundaries
 

@@ -104,15 +104,12 @@ def review_app():
                 ).fetchone():
                     raise RuntimeError("Existing workspaces found. No changes made.")
                 directory.disable_public_board(conn)
-                conn.execute(
-                    "UPDATE plans SET price=CASE name WHEN 'Standard' THEN 900 WHEN 'Plus' THEN 2400 ELSE 0 END"
-                )
                 for n, (slug, label, prefix) in enumerate(
                     [("north", "North Point Clinic", "N-"), ("south", "South Bank", "S-")]
                 ):
                     org = secrets.token_hex(16)
                     conn.execute(
-                        "INSERT INTO organizations(id,code,name,plan,until) VALUES(?,?,?,'Standard',unixepoch()+2592000)",
+                        "INSERT INTO organizations(id,code,name) VALUES(?,?,?)",
                         (org, slug, label),
                     )
                     for role in ("admin", "staff"):

@@ -103,9 +103,32 @@ class OrganizationTests(OrganizationCase):
                 self.form(self.root, "/platform", code=slug, name="Example").status_code, (400, 409)
             )
         self.assertEqual(
-            self.form(self.root, "/platform/north", action="plan", plan="Plus").status_code, 303
+            self.form(self.root, "/platform/north", action="plan", plan="Plus").status_code, 400
         )
-        self.assertIn("north · Plus", self.root.get("/platform").text)
+        self.assertEqual(self.form(self.root, "/business/plans").status_code, 404)
+        for view in (self.root.get("/platform"), self.root.get("/business"),
+                     admin.get("/workspace"), admin.get("/billing")):
+            self.assertEqual(view.status_code, 200)
+            self.assertNotRegex(view.text, r"(?i)\b(plans?|trial|standard|plus|renewals)\b")
+
+    def test_same_access_after_legacy_expiry(self):
+        admin = self.create("north")
+        with self.app.app_context(), directory.directory() as conn:
+            conn.execute("ALTER TABLE organizations ADD COLUMN until INTEGER")
+            conn.execute("ALTER TABLE organizations ADD COLUMN plan TEXT DEFAULT 'Trial'")
+            conn.execute("UPDATE organizations SET until=1 WHERE code='north'")
+            conn.execute("DROP VIEW enabled_orgs")
+            conn.execute("CREATE VIEW enabled_orgs AS SELECT *,plan AS tier,until AS valid_until "
+                         "FROM organizations WHERE active=1")
+        self.start()
+        self.assertEqual(self.issue_for(admin)[0], 1)
+        for i in range(6):
+            self.invite_code(self.form(admin, "/team", username=f"staff{i}"))
+        for slug in ("hill", "town"):
+            self.invite_code(self.form(admin, "/branch", name=slug.title(), code=slug))
+        self.assertEqual(self.form(self.root, "/platform/north", action="suspend",
+                                   confirm="north").status_code, 303)
+        self.assertEqual(admin.get(QUEUE).status_code, 401)
 
     def test_overlapping_ids_private_links_and_resets(self):
         legacy = self.issue()

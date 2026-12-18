@@ -18,7 +18,7 @@ The converter reads the source databases in read-only mode, migrates copies, che
 
 ## Verify before enabling service
 
-- The main clinic uses `local`. Other clinics use their 16-character clinic key as their organization code. Each receives a separate workspace and the Standard plan without an expiry. Review entitlements before release. No invoices are created.
+- The main clinic uses `local`. Other clinics use their 16-character clinic key as their organization code. Each receives a separate workspace with the same features as other active organizations. No invoices are created.
 - Sign in as `platform` / `superadmin`. For each named clinic use **Manage → Replace setup code** to invite the verified organization owner as `admin`. Deliver each code privately. The local administrator uses the separate bootstrap credential. Once activated, organization administrators control staff invitations and password resets.
 - Staff keep their password and enabled state. An existing staff login named `admin` is renamed to `admin.staff` or a unique alternative listed in the report. It keeps staff permissions. Disabled accounts remain disabled. Re-enable with a fresh invitation. Original browser sessions do not transfer.
 - Compare ticket history, next numbers, active calls, counter names, categories, pending alerts and queue separation on an isolated rehearsal copy. Old closed visits are marked archived because the source did not distinguish completed visits from day-end closures. Keep the public origin and VAPID key stable for existing links and subscriptions. Old ticket paths continue to require their original unexpired bearer token. Replace all public room URLs with private links from the staff desk.

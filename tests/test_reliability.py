@@ -163,8 +163,7 @@ class ReliabilityTests(OrganizationCase):
 
     def test_checkout_retry_mismatch_and_duplicate_delivery(self):
         admin = self.create("green")
-        self.form(self.root, "/business/plans", plan="Plus", seats=5, branches=3, price=20, days=30)
-        self.form(self.root, "/business/invoice", code="green", plan="Plus")
+        self.form(self.root, "/business/invoice", code="green", amount=20)
         with self.app.app_context():
             uid = directory.directory().execute("SELECT id FROM invoices").fetchone()[0]
         self.app.config["PUBLIC_ORIGIN"] = "https://example.org"

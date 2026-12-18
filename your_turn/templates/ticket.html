@@ -27,6 +27,9 @@
       <button class="primary" id="notify" hidden>
         {{ icon('bell') }} <span></span>
       </button>
+      <button type="button" id="test-chime" hidden>
+        {{ icon('sound') }} <span data-t>Play sample</span>
+      </button>
       <p id="alert-message" role="status"></p>
     </div>
     <p id="estimate" hidden></p>
@@ -37,11 +40,9 @@
       <button data-t>Submit rating</button>
     </form>
     <p id="visitor-result"></p>
-    <form id="open-ticket" hidden>
-      <label for="private-link" data-t>Paste your private ticket link</label>
-      <input id="private-link" type="url" dir="ltr" autocomplete="off" required>
-      <button class="primary" data-t>Open ticket</button>
-    </form>
+    <button type="button" id="scan-ticket" class="primary" hidden data-t>Scan to open this ticket</button>
+    <input type="file" hidden id="ticket-image" accept="image/*" capture="environment">
+    <div id="call-banner" aria-hidden="true" hidden></div>
   </div>
 </main>
 {% endblock %}

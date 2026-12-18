@@ -2,7 +2,7 @@
 
 ## Test without affecting your original queue
 
-Open [the local review app](http://127.0.0.1:5055/login). Read the generated sign-ins privately in `instance/review/logins.txt`. It contains initial credentials for this computer only. Use separate browser profiles for simultaneous accounts. This preview has its own session cookie, fictional data directory, sample INR prices and no background notification sender.
+Open [the local review app](http://127.0.0.1:5055/login). Read the generated sign-ins privately in `instance/review/logins.txt`. It contains initial credentials for this computer only. Use separate browser profiles for simultaneous accounts. This preview has its own session cookie, fictional data directory and no background notification sender.
 
 To start the preview again from the project directory, run `.\.venv\Scripts\python.exe -m your_turn.review`. The preview persists between runs and creates sample records only on the first launch. The [original desk](http://127.0.0.1:5000/login) uses the separate accounts in [WORKSPACES.md](WORKSPACES.md).
 
@@ -11,7 +11,7 @@ To start the preview again from the project directory, run `.\.venv\Scripts\pyth
 | `north` | `admin` | Open Reports → Last 30 days. Compare the PDF and Excel downloads. Check Workspace for QR check-in and branch setup. |
 | `north` | `staff` | Call a visitor, recall the number or mark them missed. Return a missed visit to the current series before resetting. |
 | `south` | `admin` or `staff` | Verify the South Bank queue stays unchanged when the North Point desk operates. |
-| `platform` | `superadmin` | Review the fictional registration under Business. Inspect plans, generate a sample invoice and respond to requests. |
+| `platform` | `superadmin` | Review the fictional registration under Business. Generate a sample invoice and respond to requests. |
 
 ### Visitor walkthrough
 
@@ -27,8 +27,8 @@ To start the preview again from the project directory, run `.\.venv\Scripts\pyth
 - **Workspace** controls public name, logo, display message and theme, ticket prefix, time zone, hours, holidays, self-service, retention and optional daily rollover. Prefixes are visual. Spoken calls and push alerts use numeric identifiers. Self-service is off until enabled. Hours govern visitor signups, leaving the desk usable outside those hours. Automatic numbering resets on the next desk refresh or issue after the date changes and the queue is empty. Existing service continues across midnight.
 - **Branches** have unique codes, separate teams and isolated operational databases. A main organization admin can switch into a branch and back. Refresh other tabs after switching. A branch can have its own administrator. The platform manages the parent subscription only.
 - **Reports** offers 1, 7 and 30-day shortcuts, a custom range up to 366 days, visit history, feedback scores, peak hour, desk activity and PDF/XLSX downloads. Keep exports private. **Workspace → Data management** permanently removes eligible records. At least the latest 24 hours and all active visits remain protected.
-- **Business** handles organization requests, plan duration, seat and branch limits, renewals, service invoices, revenue totals and support. Approval is manual. Verify contacts and provide setup codes privately. The registration form does not send email. Platform staff see only business data that is entered there. Keep visitor and confidential operational information out of support requests.
-- Newly provisioned organizations get the trial period configured in Business, initially 30 days. Existing installations retain access with no expiry until assigned. Expiry blocks new tickets while existing visitors can be served. Suspension also blocks sign-ins, links and alerts and ends staff sessions. Plan changes control new seat and branch allocations. They do not remove existing users or change existing invoices. A paid renewal credits the specified duration once.
+- **Business** handles organization requests, service invoices, revenue totals and support. Approval is manual. Verify contacts and provide setup codes privately. The registration form does not send email. Platform staff see only business data that is entered there. Keep visitor and confidential operational information out of support requests.
+- Every active organization can use all features. Earlier expiry dates and account or branch limits have no effect. Role and branch permissions still apply. Suspension blocks sign-ins, links and alerts and ends staff sessions.
 
 ## Review the integrated features
 
@@ -67,6 +67,6 @@ These commands use the default local installation. The destination must be new. 
 
 ### Billing integration
 
-QPro uses manually renewed plans denominated in whole INR. Production prices default to zero until configured. The preview prices are fictional. The operator can record a verified offline transaction with a unique reference. For online payments configure matching `QPRO_STRIPE_KEY` and `QPRO_STRIPE_WEBHOOK` secrets on a hosted HTTPS instance. Register `/stripe/events` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. The signed payment event must match the invoice, currency and amount. A return visit alone never credits the invoice. Verify the complete flow in Stripe test mode before enabling real payments. See [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment) and [webhook signatures](https://docs.stripe.com/webhooks/signature).
+To issue a service invoice, choose the organization and enter the agreed amount in whole INR. Payment status has no effect on access. The operator can record a verified offline transaction with a unique reference. For online payments configure matching `QPRO_STRIPE_KEY` and `QPRO_STRIPE_WEBHOOK` secrets on a hosted HTTPS instance. Register `/stripe/events` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. The signed payment event must match the invoice, currency and amount. A return visit alone never credits the invoice. Verify the complete flow in Stripe test mode before enabling real payments. See [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment) and [webhook signatures](https://docs.stripe.com/webhooks/signature).
 
 The supplied service invoice is a basic receipt. Configure business identity, tax treatment, legal notices, refund policies and retention obligations with the operator before commercial rollout. The in-app privacy and terms page is a review draft. This review does not constitute a legal or independent security audit.

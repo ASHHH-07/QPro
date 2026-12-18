@@ -35,9 +35,8 @@ def check(browser, origin, password, tokens):
         return tab
 
     visitor = page()
-    visitor.goto(origin + "/ticket")
-    visitor.locator("#private-link").fill(origin + "/ticket/" + KEY + "#" + tokens[KEY])
-    visitor.locator("#open-ticket button").click()
+    visitor.goto(origin + "/ticket/" + KEY + "#" + tokens[KEY])
+    expect(visitor.locator("#private-link")).to_have_count(0)
     expect(visitor.locator("#status")).to_have_text("Go to East (Counter 1)")
     wrong = page()
     wrong.goto(origin + "/ticket/" + KEY + "#" + tokens[""])

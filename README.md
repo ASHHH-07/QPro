@@ -10,7 +10,7 @@ Run `.\.venv\Scripts\python.exe -m your_turn.review` after installing the requir
 
 ## Manage organizations
 
-See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, subscription plans, billing and business support. Each organization has an independent desk, team, display link and ticket sequence. The original desk uses the organization code `local`. Imported clinics keep their individual codes.
+See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, service invoices and business support. Each organization has an independent desk, team, display link and ticket sequence. The original desk uses the organization code `local`. Imported clinics keep their individual codes.
 
 Open **Room display** from the signed-in desk. Hosted servers require the private link from the start. The old public board in local mode stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
 
@@ -91,7 +91,7 @@ For notifications, keep a second PowerShell window running in the same folder. T
 4. Select **Call next** at Counter 2. The room display should show and announce the first ticket. Check the notification for the ticket number and **Go to Counter 2**. The second ticket stays **Waiting**. Switch back to a hidden page to fetch the latest status immediately.
 5. Select **Mute sound** to follow calls visually. Select **Close ticket** at Counter 2. The call disappears from the board and the personal page shows **Closed**. Stop both processes with Ctrl+C and restart them to resume the same queue.
 
-The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, copy the link and use Safari’s **Share → Add to Home Screen**. Open QPro and paste the link. Keep the ignored `instance/` folder private. It holds the organization directory, queue databases, initial passwords, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
+The default loopback link works only on the demo computer. See the [phone instructions](TECHNICAL_GUIDE.md#phone-tests) for USB forwarding or private LAN testing. On iPhone, use Safari’s **Share → Add to Home Screen**. Open QPro from the Home Screen and scan the QR code at reception. QR photos are read on the device. Keep the ignored `instance/` folder private. It holds the organization directory, queue databases, initial passwords, session key and VAPID private key. See the [technical guide](TECHNICAL_GUIDE.md#verify-locally) for tests.
 
 ## The problem
 

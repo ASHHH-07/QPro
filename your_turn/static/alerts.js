@@ -2,7 +2,7 @@ import { t } from "./language.js";
 
 const unavailable = "Alerts are unavailable here. Follow this page or the room display.";
 const blocked = "Notifications are blocked. You can still follow this page or the room display.";
-const iphone = "On iPhone or iPad, copy the ticket link. In Safari, tap Share, then Add to Home Screen. Open QPro, paste the link and enable alerts.";
+const iphone = "On iPhone or iPad, add QPro to your Home Screen in Safari. Open QPro and scan the ticket QR code to enable alerts.";
 const failed = "Couldn’t confirm your alert settings. Try again or follow this page.";
 const info = "One alert for this ticket. Your number and counter may appear on your lock screen.";
 const enabled = "Alerts are on for this ticket on this device.";
@@ -15,9 +15,37 @@ async function deviceId(endpoint) {
 
 export function setupAlerts(token) {
   const panel = document.querySelector("#alerts");
-  const button = panel.querySelector("button");
+  const button = panel.querySelector("#notify");
+  const sample = panel.querySelector("#test-chime");
   const message = panel.querySelector("p");
   let registration, publicKey, subscription, note;
+  let sound;
+  // Unlock audio only in response to a visitor gesture. Background notifications
+  // use the device's notification channel, which the browser cannot override.
+  function enableChime() {
+    if (!window.AudioContext) return;
+    try {
+      sound ??= new AudioContext();
+      if (sound.state !== "running") return sound.resume().catch(() => {});
+    } catch { /* Visual updates and push remain available. */ }
+  }
+
+  function chime() {
+    if (document.hidden || sound?.state !== "running" || Notification.permission === "denied") return;
+    for (const [delay, frequency] of [[0, 659], [0.22, 880], [0.53, 988]]) {
+      const tone = sound.createOscillator();
+      const gain = sound.createGain();
+      const start = sound.currentTime + delay;
+      tone.frequency.value = frequency;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.38);
+      tone.connect(gain).connect(sound.destination);
+      tone.start(start);
+      tone.stop(start + 0.4);
+    }
+  }
+
   let busy = false;
   let on = false;
 
@@ -34,6 +62,8 @@ export function setupAlerts(token) {
   function render() {
     button.hidden = !publicKey && note !== failed;
     button.disabled = busy;
+    sample.hidden = !on || !window.AudioContext;
+    sample.disabled = busy;
     button.classList.toggle("primary", !on);
     const label = note === failed ? "Check alert settings" :
       on ? "Turn off alerts" : "Notify me when it's my turn";
@@ -91,6 +121,7 @@ export function setupAlerts(token) {
       return;
     }
     // Keep the permission prompt in the direct tap handler, including on iOS.
+    enableChime();
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
       note = permission === "denied" ? blocked : info;
@@ -116,13 +147,28 @@ export function setupAlerts(token) {
     }
   }
 
+  sample.addEventListener("click", async () => {
+    sample.disabled = true;
+    try {
+      await enableChime();
+      if (on && !panel.hidden) chime();
+    } finally {
+      setTimeout(() => { sample.disabled = busy; }, 1000);
+    }
+  });
   button.addEventListener("click", () => run(toggle));
   document.addEventListener("languagechange", () => {
     if (panel.hidden || !note) return;
     render();
     if (on && !busy && note !== failed) run(save);
   });
-  return waiting => {
+  document.addEventListener("pointerdown", () => {
+    if (on && !panel.hidden) enableChime();
+  });
+  return (waiting, called = false) => {
+    if (called && on) {
+      try { chime(); } catch { /* Keep the visual alert if audio is unavailable. */ }
+    }
     panel.hidden = !waiting;
     if (waiting && !note && !busy) run(check);
   };

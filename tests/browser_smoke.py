@@ -119,7 +119,7 @@ def exercise(browser, origin, password):
     observe_audio(board)
     desk.goto(origin + "/staff")
     desk.locator("#language").select_option("hi")
-    expect(desk.get_by_role("heading", name="कर्मचारी लॉगिन")).to_be_visible()
+    expect(desk.get_by_role("heading", name="लॉगिन करें")).to_be_visible()
     desk.get_by_label("यूज़रनेम").fill("staff")
     desk.get_by_label("पासवर्ड").fill(password)
     desk.get_by_role("button", name="लॉगिन करें").click()
@@ -247,7 +247,7 @@ def exercise(browser, origin, password):
     assert first_ticket.evaluate("window.changes") == 0
     check_simultaneous_audio(board)
     desk.get_by_text("Sign out").click()
-    expect(desk.get_by_role("heading", name="Staff sign-in")).to_be_visible()
+    expect(desk.get_by_role("heading", name="Sign in")).to_be_visible()
     assert not errors, errors
 
 

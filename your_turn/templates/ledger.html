@@ -1,7 +1,7 @@
 <section class="panel"><h2>Invoices</h2>
 {% if not can_pay %}<p>Online payments are not configured. Contact the platform team to arrange offline payment.</p>{% endif %}
 {% for inv in invoices %}<div class="entry">
-<div class="workspace-head"><div><strong>{{inv.code}} · {{inv.plan}} · INR {{inv.amount}}</strong><p>{{utc(inv.created)}} · {{'Paid ' ~ utc(inv.paid) if inv.paid else 'Awaiting payment'}}</p></div><a class="link-button" href="/invoices/{{inv.id}}">Invoice PDF</a></div>
+<div class="workspace-head"><div><strong>{{inv.code}} · INR {{inv.amount}}</strong><p>{{utc(inv.created)}} · {{'Paid ' ~ utc(inv.paid) if inv.paid else 'Awaiting payment'}}</p></div><a class="link-button" href="/invoices/{{inv.id}}">Invoice PDF</a></div>
 {% if not inv.paid %}
 {% if g.actor.role=='super' and not inv.checkout %}<details><summary>Record verified payment or void</summary>
 <form method="post" action="/business/settle/{{inv.id}}">{{csrf()}}

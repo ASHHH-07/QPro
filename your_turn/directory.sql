@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS organizations (
     id TEXT PRIMARY KEY,
     code TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
-    plan TEXT NOT NULL DEFAULT 'Trial' CHECK (plan IN ('Trial','Standard','Plus')),
     active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
     display_version INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL DEFAULT (unixepoch())
@@ -41,10 +40,6 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS recent_events ON events(org,id);
 
-CREATE TABLE IF NOT EXISTS plans(
- name TEXT PRIMARY KEY, seats INTEGER NOT NULL, branches INTEGER NOT NULL,
- price INTEGER NOT NULL DEFAULT 0, days INTEGER NOT NULL DEFAULT 30);
-INSERT OR IGNORE INTO plans(name,seats,branches) VALUES ('Trial',5,1),('Standard',20,5),('Plus',100,25);
 CREATE TABLE IF NOT EXISTS registrations(
  id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, contact TEXT NOT NULL,
  created INTEGER NOT NULL DEFAULT (unixepoch()));

@@ -155,7 +155,7 @@ def convert(source, stage):
                 name = db.clean_label(name)
                 if not key:
                     conn.execute(
-                        "UPDATE organizations SET name=?,plan='Standard' WHERE id='local'", (name,)
+                        "UPDATE organizations SET name=? WHERE id='local'", (name,)
                     )
                     continue
                 org = orgs[key] = secrets.token_hex(16)
@@ -165,7 +165,7 @@ def convert(source, stage):
                     db.migrate_queue(queue)
                     queue.execute("INSERT INTO queue_identity VALUES(1,?)", (org,))
                 conn.execute(
-                    "INSERT INTO organizations(id,code,name,plan) VALUES(?,?,?,'Standard')",
+                    "INSERT INTO organizations(id,code,name) VALUES(?,?,?)",
                     (org, key, name),
                 )
                 conn.execute("INSERT INTO legacy_clinics VALUES(?,?)", (key, org))

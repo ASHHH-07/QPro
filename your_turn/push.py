@@ -162,7 +162,7 @@ def take_alert():
         )
         alert = db.execute(
             """SELECT p.call_id, s.*, d.slot AS counter, d.name AS counter_name,
-                      c.called_at, t.number
+                      c.called_at, t.number, t.token_hash
                FROM pending_alerts p JOIN push_subscriptions s ON s.id = p.subscription_id
                JOIN calls c ON c.id = p.call_id AND c.ticket_id = s.ticket_id
                JOIN counters d ON d.id = c.counter_id
@@ -192,6 +192,8 @@ def deliver(alert):
         destination = f"{alert['counter_name']} ({destination})"
     title = f"{labels.get('Ticket', 'Ticket')} {number}"
     body = labels.get("Go to {destination}", "Go to {destination}").format(destination=destination)
+    # Match the original tab without putting a usable ticket key in a notification.
+    ref = hashlib.sha256(alert["token_hash"]).hexdigest()[:32]
     deadline = min(alert["called_at"] + ALERT_SECONDS, alert["expires_at"])
     ttl = deadline - int(time.time())
     if ttl <= 0:
@@ -203,7 +205,7 @@ def deliver(alert):
                     "endpoint": alert["endpoint"],
                     "keys": {"auth": alert["auth"], "p256dh": alert["p256dh"]},
                 },
-                data=json.dumps({"title": title, "body": body, "lang": alert["language"]}),
+                data=json.dumps({"title": title, "body": body, "lang": alert["language"], "ref": ref}),
                 vapid_private_key=current_app.extensions["vapid"],
                 vapid_claims={"sub": current_app.config["VAPID_SUBJECT"]},
                 requests_session=session,

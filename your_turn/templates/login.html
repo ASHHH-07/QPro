@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Staff sign-in{% endblock %}
+{% block title %}Sign in{% endblock %}
 {% block content %}
 <main class="login panel">
   <img class="scene" src="{{ url_for('static', filename='reception.svg') }}" alt="">
   <form method="post">
     <p class="eyebrow">QPro · Workspaces</p>
-    <h1 data-t>Staff sign-in</h1>
+    <h1 data-t>Sign in</h1>
     <p data-t>Sign in to manage the waiting list and counters.</p>
     {% if error %}<p class="error" role="alert" data-t>{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf" value="{{ session.csrf }}">

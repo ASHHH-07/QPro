@@ -3,7 +3,7 @@
 {% block console %}
   <p class="eyebrow" data-t>Super Admin</p>
   <h1 data-t>Organizations</h1>
-  <p data-t>Manage access and plans. Each organization controls its own team and queue.</p>
+  <p data-t>Manage access. Each organization controls its own team and queue.</p>
   <div class="admin-grid">
     <section class="panel">
       <h2 data-t>New organization</h2>
@@ -24,7 +24,7 @@
           <h3><bdi>{{ org.name }}</bdi></h3>
           <span class="badge {{ 'free' if org.active and not org.pending else 'busy' }}" data-t>{{ 'Suspended' if not org.active else 'Invited' if org.pending else 'Active' }}</span>
         </div>
-        <p>{{ org.code }} · {{ org.plan }}</p><p>{{ 'Expires ' ~ org.expiry ~ ' UTC' if org.expiry else 'No expiry' }}</p>
+        <p>{{ org.code }}</p>
         <details>
           <summary><span data-t>Manage</span> {{ org.code }}</summary>
           {% set path = url_for('.organization', slug=org.code) %}
@@ -33,16 +33,6 @@
             <label for="rename-{{ org.code }}" data-t>Organization name</label>
             <input id="rename-{{ org.code }}" name="name" maxlength="32" dir="auto" required value="{{ org.name }}">
             <button name="action" value="rename" data-t>Save changes</button>
-          </form>
-          <form method="post" action="{{ path }}">
-            {{ csrf() }}
-            <label for="plan-{{ org.code }}" data-t>Plan</label>
-            <div class="buttons">
-              <select class="category-select" name="plan" id="plan-{{ org.code }}">
-                {% for plan in plans %}<option {% if plan==org.plan %}selected{% endif %}>{{ plan }}</option>{% endfor %}
-              </select>
-              <button name="action" value="plan" data-t>Save plan</button>
-            </div>
           </form>
           {% if org.pending and org.active %}
           <form method="post" action="{{ path }}">

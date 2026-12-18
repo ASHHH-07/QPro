@@ -14,7 +14,7 @@
       <button class="text">{{ icon('logout') }} <span data-t>Sign out</span></button>
     </form>
   {% else %}
-    <a href="{{ url_for('main.login') }}" data-t>Staff sign-in</a>
+    <a href="{{ url_for('main.login') }}" data-t>Sign in</a>
   {% endif %}
 {% endblock %}
 {% macro csrf() %}<input name="csrf" type="hidden" value="{{ session.csrf }}">{% endmacro %}

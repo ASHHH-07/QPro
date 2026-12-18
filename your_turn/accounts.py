@@ -151,7 +151,11 @@ def events():
         identities.directory()
         .execute(
             """
-        SELECT actor,action,target,datetime(created_at,'unixepoch') AS at
+        SELECT actor,
+             CASE WHEN action LIKE 'Changed plan to %' OR action IN ('Updated plan','Granted trial')
+                  THEN 'Updated access' ELSE action END AS action,
+             CASE WHEN action='Updated plan' THEN '' ELSE target END AS target,
+             datetime(created_at,'unixepoch') AS at
         FROM events WHERE org=? ORDER BY id DESC LIMIT 25
         """,
             (g.actor["org"],),
@@ -169,14 +173,14 @@ def platform():
         organizations = (
             identities.directory()
             .execute("""
-            SELECT o.code,o.name,o.plan,o.active,a.password IS NULL AS pending,datetime(o.until,'unixepoch') AS expiry
+            SELECT o.code,o.name,o.active,a.password IS NULL AS pending
             FROM organizations o JOIN accounts a ON a.org=o.id AND a.role='admin'
             WHERE o.id!='platform' AND o.parent IS NULL AND a.username='admin' ORDER BY o.created_at DESC,o.code
         """)
             .fetchall()
         )
         return render_template(
-            "platform.html", organizations=organizations, plans=identities.PLANS, events=events()
+            "platform.html", organizations=organizations, events=events()
         )
     slug = identifier("code")
     try:
@@ -187,8 +191,7 @@ def platform():
     with start_change() as conn:
         try:
             conn.execute(
-                """INSERT INTO organizations(id,code,name,until)
-                SELECT ?,?,?,unixepoch()+days*86400 FROM plans WHERE name='Trial'""",
+                """INSERT INTO organizations(id,code,name) VALUES(?,?,?)""",
                 (org, slug, name),
             )
             conn.execute("DELETE FROM registrations WHERE code=?", (slug,))
@@ -247,9 +250,6 @@ def organization(slug):
                 abort(409, "That organization name is already in use.")
             conn.execute("UPDATE organizations SET name=? WHERE id=?", (name, org))
             identities.audit("Renamed organization", slug)
-        elif action == "plan" and field("plan") in identities.PLANS:
-            conn.execute("UPDATE organizations SET plan=? WHERE id=?", (field("plan"), org))
-            identities.audit("Changed plan to " + field("plan"), slug)
         else:
             abort(400)
     flash("Organization updated.")
@@ -281,7 +281,6 @@ def team():
         abort(403)
     with start_change() as conn:
         try:
-            check_seats(conn, org)
             code = invite(conn, org, username, role)
             if role == "staff" and "controls" in request.form:
                 set_permissions(conn, org, username)
@@ -289,20 +288,6 @@ def team():
             abort(409, "That username is already in use.")
         identities.audit("Invited " + role, username)
     return invitation(code, username, g.actor["code"])
-
-
-def check_seats(conn, org):
-    limit = conn.execute("SELECT seats FROM plans WHERE name=?", (g.actor["tier"],)).fetchone()[0]
-    if (
-        conn.execute("SELECT count(*) FROM accounts WHERE org=? AND enabled=1", (org,)).fetchone()[
-            0
-        ]
-        >= limit
-    ):
-        abort(
-            409,
-            "This branch has reached its account limit. Disable an unused account or change plans.",
-        )
 
 
 def set_permissions(conn, org, username):
@@ -344,8 +329,6 @@ def member(account):
             set_permissions(conn, org, username)
             identities.audit("Updated permissions", username)
             return redirect("/team", 303)
-        if action == "invite" and not row["enabled"]:
-            check_seats(conn, org)
         conn.execute(
             """UPDATE accounts SET enabled=0,password=NULL,invite=NULL,expires=NULL,recovery=NULL
                         WHERE id=? AND org=?""",

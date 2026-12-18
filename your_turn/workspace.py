@@ -33,11 +33,6 @@ from .accounts import field, identifier, invitation, invite, start_change
 bp = Blueprint("workspace", __name__)
 
 
-def entitlement(until):
-    if until and until <= time.time():
-        abort(409, "This plan has expired. Ask the organization administrator to renew.")
-
-
 def check_open(prefs):
     if not prefs["self_service"]:
         abort(404)
@@ -177,7 +172,6 @@ def workspace():
 def branch():
     if not owner():
         abort(403)
-    entitlement(g.actor["valid_until"])
     slug = identifier("code")
     try:
         name = db.clean_label(field("name"))
@@ -185,16 +179,6 @@ def branch():
         abort(400, str(exc))
     new = secrets.token_hex(16)
     with start_change() as conn:
-        limit = conn.execute(
-            "SELECT branches FROM plans WHERE name=?", (g.actor["tier"],)
-        ).fetchone()[0]
-        if (
-            conn.execute(
-                "SELECT count(*) FROM organizations WHERE parent=?", (g.actor["org"],)
-            ).fetchone()[0]
-            >= limit
-        ):
-            abort(409, "Branch limit reached.")
         try:
             conn.execute(
                 "INSERT INTO organizations(id,name,code,parent) VALUES(?,?,?,?)",
@@ -238,7 +222,7 @@ def join(slug):
     org = (
         auth.directory()
         .execute(
-            "SELECT id,name,valid_until FROM enabled_orgs WHERE code=? AND id!='platform'", (slug,)
+            "SELECT id,name FROM enabled_orgs WHERE code=? AND id!='platform'", (slug,)
         )
         .fetchone()
     )
@@ -247,7 +231,6 @@ def join(slug):
     auth.bind(org["id"])
     prefs = db.settings()
     check_open(prefs)
-    entitlement(org["valid_until"])
     session.setdefault("csrf", secrets.token_urlsafe())
     if request.method == "POST":
         auth.throttle(auth.digest(f"check-in/{slug}/{request.remote_addr}"), limit=120)

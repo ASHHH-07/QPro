@@ -12,7 +12,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db
 
-PLANS = ("Trial", "Standard", "Plus")
 LOCAL = "local"
 PLATFORM = "platform"
 SESSION_HOURS = 12
@@ -60,7 +59,7 @@ def initialize(*, allow_bootstrap):
             ],
             "sessions": ["branch TEXT", "started INTEGER", "device TEXT"],
             "worker_status": ["heartbeat INTEGER"],
-            "organizations": ["parent TEXT REFERENCES organizations(id)", "until INTEGER"],
+            "organizations": ["parent TEXT REFERENCES organizations(id)"],
         }.items():
             columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
             if table == "accounts":
@@ -71,9 +70,11 @@ def initialize(*, allow_bootstrap):
             for column in additions:
                 if column.split()[0] not in columns:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
-        conn.execute("""CREATE VIEW IF NOT EXISTS enabled_orgs AS
-           SELECT o.*, coalesce(p.plan,o.plan) AS tier,
-           CASE WHEN o.parent IS NULL THEN o.until ELSE p.until END AS valid_until
+        # Older directories may still contain access dates and tier fields.
+        # Rebuild the view without using either to authorize a workspace.
+        conn.execute("DROP VIEW IF EXISTS enabled_orgs")
+        conn.execute("""CREATE VIEW enabled_orgs AS
+           SELECT o.*
            FROM organizations o LEFT JOIN organizations p ON p.id=o.parent
            WHERE o.active=1 AND (o.parent IS NULL OR p.active=1)""")
         if not conn.execute("SELECT 1 FROM organizations").fetchone():
@@ -212,7 +213,7 @@ def actor():
         .execute(
             """
         SELECT a.id,a.username,a.role,o.id AS org,o.name,o.code,o.display_version,
-               o.parent,a.org AS home,a.permissions,o.tier,o.valid_until
+               o.parent,a.org AS home,a.permissions
         FROM sessions s JOIN accounts a ON a.id=s.account
         JOIN enabled_orgs o ON o.id=coalesce(s.branch,a.org)
         AND (o.id=a.org OR (o.parent=a.org AND a.role='admin'))
