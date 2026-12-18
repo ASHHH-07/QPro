@@ -44,7 +44,7 @@ p { color: var(--muted); margin-top: 7px; }
 .row { justify-content: space-between; }
 .top { background: white; border-bottom: 1px solid var(--line); }
 .top .row { min-height: 80px; }
-.brand { font-size: 1.38rem; letter-spacing: -.045em; font-weight: 750; }
+.brand img { width: 104px; height: auto; }
 nav { gap: 18px; flex-wrap: wrap; }
 .language { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--green); }
 .language select {
@@ -342,8 +342,8 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 }
 @media (max-width: 560px) {
   .top .row { flex-wrap: wrap; padding-block: 16px; min-height: 68px; }
-  .brand { font-size: 1.15rem; gap: 6px; }
-  .brand img { width: 32px; height: 32px; }
+  .brand { gap: 6px; }
+  .brand img { width: 84px; }
   #live { margin-inline-start: 2px; padding: 3px 8px; }
   nav { gap: 8px; }
   nav:has(a) { justify-content: space-between; width: 100%; }

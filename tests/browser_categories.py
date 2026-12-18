@@ -18,7 +18,9 @@ def check_categories(browser, origin, password):
     desk = context.new_page()
     desk.goto(origin + "/staff")
     expect(desk.locator("html")).to_have_attribute("lang", "ml")
-    expect(desk.locator(".brand")).to_contain_text("QPro")
+    brand = desk.locator(".brand")
+    expect(brand.get_by_role("img", name="QPro", exact=True)).to_be_visible()
+    expect(brand).to_have_text("")
     manifest = desk.evaluate("async () => (await fetch('/static/ticket.webmanifest')).json()")
     assert manifest["name"] == manifest["short_name"] == "QPro"
     choose(desk, "ta")
