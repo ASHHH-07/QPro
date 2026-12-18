@@ -7,7 +7,9 @@
   <meta name="application-name" content="QPro">
   <meta name="apple-mobile-web-app-title" content="QPro">
   <title>{% block title %}{% endblock %} · QPro</title>
-  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
+  <link rel="icon" type="image/png" sizes="304x304" href="{{ url_for('static', filename='qpro.png') }}">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{ url_for('static', filename='qpro.svg') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script type="module" src="{{ url_for('static', filename='main.js') }}"></script>
@@ -16,7 +18,7 @@
   <header class="top">
     <div class="wrap row">
       <div class="brand" lang="en">
-        <img width="38" height="38" src="{{ url_for('static', filename='mark.svg') }}" alt="">
+        <img width="38" height="38" src="{{ url_for('static', filename='qpro.svg') }}" alt="">
         QPro
         {% if request.endpoint in ('main.staff','main.ticket','main.board','main.display') %}
         <span class="badge" id="live" hidden></span>
