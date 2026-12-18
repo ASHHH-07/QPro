@@ -30,6 +30,12 @@
           {% set path = url_for('.organization', slug=org.code) %}
           <form method="post" action="{{ path }}">
             {{ csrf() }}
+            <label for="rename-{{ org.code }}" data-t>Organization name</label>
+            <input id="rename-{{ org.code }}" name="name" maxlength="32" dir="auto" required value="{{ org.name }}">
+            <button name="action" value="rename" data-t>Save changes</button>
+          </form>
+          <form method="post" action="{{ path }}">
+            {{ csrf() }}
             <label for="plan-{{ org.code }}" data-t>Plan</label>
             <div class="buttons">
               <select class="category-select" name="plan" id="plan-{{ org.code }}">

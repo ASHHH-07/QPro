@@ -1,5 +1,20 @@
 # QPro progress
 
+## Main integration on 18 December 2026
+
+The review branch is `feature/organization-workspaces`. [Open the isolated preview](http://127.0.0.1:5055/login) and follow [the review guide](REVIEW.md). Main and the connected Railway service are outside this review.
+
+- [x] Integrate the eight main commits through `9e4a1c3` with the workspace branch at `493948f`. Resolve the 25 conflicting files. Preserve organization-owned staff access, private displays, ticket links, billing, reports and announcement playback.
+- [x] Separate refresh, empty-queue numbering reset and confirmed end-of-day closure. Guard against concurrent calls, duplicate confirmations, stale desks and cross-organization changes. Confirm numbering restarts at 1.
+- [x] Add [offline clinic conversion](CLINIC_UPGRADE.md). Rehearse with disposable databases created from the actual archived builds at `52694e1` and `9e4a1c3`. Confirm active links and numbering survive. Test enabled and disabled accounts, overlapping IDs, pending alerts, backup and restore, and refusal of incomplete or inconsistent data.
+- [x] Pass all 76 backend tests, dependency checks, Ruff import and error checks, and JavaScript syntax checks. Pass all 11 browser and rehearsal suites covering QR decoding, counters, categories, both reset flows, simulated push, 14 languages, accessibility, workspaces, upgraded clinic links, product workflows and an HTTPS restart mid-call.
+- [x] Back up the fictional review data and verify all five preview logins, access boundaries and sign-out. No operational database or live service was used for testing.
+- [ ] Owner review and explicit approval before any main update or hosted change. Test the container build on a Docker host, verify the target volume and backups, rehearse the appropriate upgrade and rollback, then independently check real phones, room speakers and payment configuration before public use.
+
+### Earlier Railway work recorded on main
+
+The [demo](https://qpro.up.railway.app/login) was originally deployed from `e1781b4` and the GitHub connection verified at `52694e1`. Main recorded persistent queue and key checks on a single 500 MB volume, a synthetic subscription and a restart. A managed snapshot was unavailable during that rehearsal. Those results apply to the earlier release. The current branch was tested only on this computer. See [the hosting checklist](BUILD_PLAN.md#railway-free-deployment).
+
 ## Announcement review on 17 December 2026
 
 - [x] Add a [local preview](http://127.0.0.1:5055/announcements) and a room display link. Visitors and staff can try a sample without making a queue request.

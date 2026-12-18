@@ -30,6 +30,12 @@ To start the preview again from the project directory, run `.\.venv\Scripts\pyth
 - **Business** handles organization requests, plan duration, seat and branch limits, renewals, service invoices, revenue totals and support. Approval is manual. Verify contacts and provide setup codes privately. The registration form does not send email. Platform staff see only business data that is entered there. Keep visitor and confidential operational information out of support requests.
 - Newly provisioned organizations get the trial period configured in Business, initially 30 days. Existing installations retain access with no expiry until assigned. Expiry blocks new tickets while existing visitors can be served. Suspension also blocks sign-ins, links and alerts and ends staff sessions. Plan changes control new seat and branch allocations. They do not remove existing users or change existing invoices. A paid renewal credits the specified duration once.
 
+## Review the integrated features
+
+- Sign in as Super Admin and open **Organizations → Manage** for a fictional organization. Change its name and check that its code stays fixed. A custom public title set in **Workspace** still takes precedence on visitor screens.
+- With two desks in one fictional organization, open **Reset queue** on the first desk. Issue a ticket on the other, then confirm on the first. Expect a warning and the new ticket to remain. Reopen the dialog and cancel, then try a confirmed reset. The next ticket should be 1 with the existing prefix. Check the other organization's queue is unchanged. **Reset numbering** still requires an empty queue.
+- Run `python -m tests.browser_clinics` for a separate temporary conversion of two clinics. It checks old printed links, organization renaming, competing desks, a fresh reset and reuse of Ticket 1. See [clinic migration](CLINIC_UPGRADE.md) before planning any hosted upgrade.
+
 ## Release and operations
 
 Run these checks from the repository root using Python 3.11 or newer and a virtual environment. Browser checks require Chrome. The optional axe and screen-reader setup is in the [technical guide](TECHNICAL_GUIDE.md).

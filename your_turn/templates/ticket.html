@@ -7,7 +7,7 @@
 {% endblock %}
 {% block actions %}{% endblock %}
 {% block content %}
-<main class="personal panel" data-ticket="{{ url_for('.ticket_data') }}">
+<main class="personal panel" data-legacy-org="{{ legacy_org }}" data-ticket="{{ url_for('.ticket_data') }}">
   <div class="stub">
     <p class="eyebrow" id="ticket-organization" dir="auto" hidden></p>
     <img class="org-logo" hidden alt="">

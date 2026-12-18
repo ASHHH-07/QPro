@@ -106,6 +106,12 @@ def initialize_local(queue, identities, workspaces):
     linked = queue.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='queue_identity'"
     ).fetchone()
+    if queue.execute(
+        "SELECT 1 FROM sqlite_master WHERE name IN ('clinics','staff_accounts')"
+    ).fetchone():
+        raise RuntimeError(
+            "Clinic directory detected. Use python -m your_turn.migrate_clinics offline."
+        )
     paired = False
     if linked:
         verify_identity(queue, directory.LOCAL)
@@ -162,32 +168,52 @@ def migrate_queue(db):
     )
     columns = {row["name"] for row in db.execute("PRAGMA table_info(tickets)")}
     rebuild = bool(columns) and "series" not in columns
+    if "run" in columns:
+        # main numbered each day's run from 1. Workspaces use zero-based series.
+        run = db.execute("SELECT run FROM queue_state WHERE id=1").fetchone()
+        if (
+            not run
+            or run[0] < 1
+            or db.execute(
+                "SELECT 1 FROM tickets WHERE run<1 OR run>? OR (status!='closed' AND run!=?)",
+                (run[0], run[0]),
+            ).fetchone()
+        ):
+            raise RuntimeError("Invalid clinic numbering history.")
+        migrate += """CREATE TEMP TABLE old_run AS SELECT run FROM queue_state WHERE id=1;
+                      DROP TABLE queue_state;"""
     if rebuild:
         # Replace the original positive, globally unique number constraint.
         # Keep every ticket ID so calls and push subscriptions remain linked.
         category = "category" if "category" in columns else "'Normal' AS category"
+        series = "run - 1" if "run" in columns else "0"
         migrate += f"""
             CREATE TEMP TABLE saved_tickets AS
-                SELECT id, number, {category}, token_hash, status, issued_at, updated_at, expires_at
+                SELECT id, {series}, number, {category}, token_hash, status, issued_at, updated_at, expires_at
                 FROM tickets;
             DROP TABLE tickets;
         """
     try:
         if rebuild:
             db.execute("PRAGMA foreign_keys = OFF")
-        _apply_schema(db, migrate, rebuild, upgrade_push)
+        _apply_schema(db, migrate, rebuild, upgrade_push, "run" in columns)
     finally:
         db.execute("PRAGMA foreign_keys = ON")
 
 
-def _apply_schema(db, migrate, rebuild, upgrade_push):
+def _apply_schema(db, migrate, rebuild, upgrade_push, clinic_runs):
     with db, current_app.open_resource("schema.sql", mode="r") as schema:
         db.executescript("BEGIN IMMEDIATE;\n" + migrate + schema.read())
         if rebuild:
             db.execute("""INSERT INTO tickets
-                          (id, number, category, token_hash, status, issued_at, updated_at, expires_at)
+                          (id, series, number, category, token_hash, status, issued_at, updated_at, expires_at)
                           SELECT * FROM saved_tickets""")
             db.execute("DROP TABLE saved_tickets")
+        if clinic_runs:
+            db.execute("""INSERT INTO ticket_numbering(id,series,next_number)
+                SELECT 1,run-1,1+coalesce((SELECT max(number) FROM tickets WHERE series=run-1),0)
+                FROM old_run""")
+            db.execute("DROP TABLE old_run")
         db.execute("""INSERT OR IGNORE INTO ticket_numbering (id, series, next_number)
                       SELECT 1, 0, coalesce(max(number), 0) + 1 FROM tickets""")
         # Upgrade an unused reset from the previous zero-based numbering scheme.
@@ -210,6 +236,10 @@ def _apply_schema(db, migrate, rebuild, upgrade_push):
             "UPDATE issued_ids SET last_id=max(last_id,(SELECT coalesce(max(id),0) FROM tickets))"
         )
         db.execute("INSERT OR IGNORE INTO service(ticket) SELECT id FROM tickets")
+        if clinic_runs:
+            # Old clinics did not distinguish an ended day from a completed visit.
+            db.execute("""UPDATE service SET outcome='archived' WHERE ticket IN
+                          (SELECT id FROM tickets WHERE status='closed')""")
         db.execute("PRAGMA user_version = 3")
         # Upgrade the original ID-only table without rewriting foreign keys.
         if "slot" not in {row["name"] for row in db.execute("PRAGMA table_info(counters)")}:
@@ -356,6 +386,32 @@ def numbering(db):
     )
 
 
+def check_run(conn, expected):
+    if expected is not None and (
+        type(expected) is not int or expected != numbering(conn)["series"] + 1
+    ):
+        raise QueueConflict("The queue changed. Review it and try again.")
+
+
+def reset_queue(revision):
+    """End the service day, including unfinished visits, in one transaction."""
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT revision FROM queue_state WHERE id=1").fetchone()[0] != revision:
+            raise QueueConflict("The queue changed. Review it and try again.")
+        conn.execute("""UPDATE service SET outcome='reset' WHERE ticket IN
+                        (SELECT id FROM tickets WHERE status IN ('waiting','called'))""")
+        conn.execute("UPDATE calls SET closed_at=unixepoch() WHERE closed_at IS NULL")
+        closed = conn.execute("""UPDATE tickets SET status='closed',updated_at=unixepoch()
+                                  WHERE status IN ('waiting','called')""").rowcount
+        conn.execute("DELETE FROM push_subscriptions")
+        conn.execute("UPDATE ticket_numbering SET series=series+1,next_number=1 WHERE id=1")
+        if settings()["automatic"]:
+            conn.execute("UPDATE preferences SET last_day=''")
+            rollover(conn)
+        record(conn, "Closed queue and reset numbering", closed)
+
+
 def reset_numbering(expected):
     # Serialize with issue and call operations across every staff desk.
     with get_db() as db:
@@ -401,11 +457,12 @@ def rollover(conn):
     conn.execute("UPDATE preferences SET last_day=?", (today,))
 
 
-def issue(category=None, *, priority=False, public=False, nonce=None):
+def issue(category=None, *, priority=False, public=False, nonce=None, expected_run=None):
     token = secrets.token_urlsafe(32)
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
         rollover(db)
+        check_run(db, expected_run)
         if public:
             from .workspace import check_open
 
@@ -459,10 +516,11 @@ def issue(category=None, *, priority=False, public=False, nonce=None):
     return number, token
 
 
-def call_next(counter_id, expected_category=None):
+def call_next(counter_id, expected_category=None, expected_run=None):
     # Acquire the write lock before reading either the counter or the FIFO head.
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
+        check_run(db, expected_run)
         counter = available_counter(db, counter_id)
         if expected_category is not None and expected_category != counter["category"]:
             raise QueueConflict("This counter changed. Reopen it and try again.")
@@ -544,12 +602,15 @@ def queue():
                WHERE c.slot IS NOT NULL ORDER BY c.slot"""
         ).fetchall()
         state = numbering(db)
+        revision = db.execute("SELECT revision FROM queue_state WHERE id=1").fetchone()[0]
         missed = db.execute(
             """SELECT t.id,t.number FROM tickets t JOIN service s ON s.ticket=t.id
                        WHERE s.outcome='missed' AND t.series=? ORDER BY id DESC""",
             (state["series"],),
         ).fetchall()
     return {
+        "revision": revision,
+        "run": state["series"] + 1,
         "missed": list(map(dict, missed)),
         "waiting": list(map(dict, waiting)),
         "counters": list(map(dict, counters)),

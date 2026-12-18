@@ -2,7 +2,31 @@
 
 Work through the phases in order. Keep a runnable demo at the end of each phase. Use fictional tickets throughout development and testing.
 
-Phases 1–3 are complete. On 13 December 2026, the [Phase 4](#phase-4--deploy-and-rehearse-the-demo) public HTTPS demo passed the two-ticket browser rehearsal and the physical Android notification retest. The [verification record](PROGRESS.md) tracks the remaining device details and independent operator rehearsal.
+Phases 1–3 are complete. The [workspace integration](REVIEW.md) is pending owner review. Keep the connected main branch and hosted demo unchanged pending approval. For a future release, rehearse [clinic conversion and recovery](CLINIC_UPGRADE.md) first. The [progress tracker](PROGRESS.md) distinguishes local results from earlier hosted checks.
+
+## Railway Free deployment
+
+**18 December 2026.** The budget is ₹0. QPro is live on Railway's no-cost trial. Check remaining credit and confirm the [Free plan](https://docs.railway.com/pricing/free-plan) transition before the trial ends. Do not upgrade to a paid plan.
+
+### 1. Deploy the tested version
+
+- [x] Publish the desk and queue reset fixes in `7f80c24` and Railway support in `e1781b4`. Verify GitHub main and deploy the release's runtime files through Railway CLI.
+- [x] Configure a single Waitress service, alert sender, persistent volume at `/data`, private credentials, health check and HTTPS domain. Verify signed-out staff requests are rejected.
+- [x] Link GitHub to Railway and connect the existing `qpro` service to `ASHHH-07/QPro` on `main`. Follow the [deployment guide](TECHNICAL_GUIDE.md#railway) when releasing changes.
+
+### 2. Test Railway and finish Phase 4
+
+- [x] Test the hosted desk, room display and private QR page with fictional tickets. Check category routing, spoken calls, live updates, close, reconnect, cancellation and confirmed reset.
+- [x] Redeploy with a test ticket active. Compare the queue, counters, categories, private links, VAPID public key and a synthetic alert subscription before and after.
+- [ ] Check usage for a few days and test wake-up once the account is on Free. Arrange a restorable backup before using any non-disposable data.
+- [ ] Follow the [two-visitor rehearsal](DEMO.md) with a second operator. Use a fresh QR code on the Railway domain and opt in again. Confirm a real Android background notification with the right number and counter, no alert for the other ticket, and a working paper and live-page fallback.
+- [ ] Record the deployed commit, public URL, test date, phone model, OS, browser version, network, results and remaining issues in [PROGRESS.md](PROGRESS.md). Finish Phase 4 when the hosted checks pass and the operator can run the demo unaided and explain all three ways to follow a ticket.
+
+### 3. Improve audio, then UI
+
+After the hosted tests, use rehearsal feedback to prioritize **Phase 5 audio**. Start with voice clarity, pronunciation, pacing and natural number reading. Check the announcements on room speakers with fluent listeners.
+
+Then begin **Phase 6 UI**. Review the staff desk, room display and mobile ticket page. Preserve keyboard and screen reader support, translations, right-to-left layout and phone usability. Test each change locally before updating the hosted demo.
 
 ## Phase 1 — build the ticket lifecycle
 
@@ -30,7 +54,7 @@ Phases 1–3 are complete. On 13 December 2026, the [Phase 4](#phase-4--deploy-a
 
 ## Phase 4 — deploy and rehearse the demo
 
-Follow the [deployment guide](TECHNICAL_GUIDE.md#phase-4-deployment) and give the [rehearsal instructions](DEMO.md) to the second operator.
+Use the [Railway checklist](#railway-free-deployment) above for the hosted demo. The [technical guide](TECHNICAL_GUIDE.md#phase-4-deployment) covers the existing PC and Caddy setups. Give the [rehearsal instructions](DEMO.md) to the second operator.
 
 1. Deploy one HTTPS instance with persistent storage. Keep staff credentials and push keys in server configuration. Check that staff actions require sign-in and the public board exposes only ticket numbers and counters.
 2. Rehearse with a staff laptop, a room display or projected tab, and a phone. Load two tickets and leave the phone on another app before calling its ticket. Also show a visitor following the same queue using a paper number and the room display.

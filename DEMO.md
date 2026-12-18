@@ -2,10 +2,12 @@
 
 Use fictional tickets. Keep the staff screen and private QR codes off the projector. Only the room display should be visible to the audience.
 
+For review, use the [fictional workspaces](REVIEW.md) on this computer. The local review server has no background sender. Reserve hosted phone checks for the approved deployment. For the shared [Railway demo](https://qpro.up.railway.app/login), coordinate with the operator before issuing any tickets.
+
 ## Before the first visitor
 
 1. Confirm the [HTTPS deployment](TECHNICAL_GUIDE.md#phase-4-deployment) is running and the queue is empty. Leave existing calls alone on any shared queue.
-2. Open `/staff` on the laptop, sign in as `staff` with the demo password and check that Counters 1 and 2 are available. Assign both to Normal for the first run. Choose **Room display** from the desk and open that link on the room screen. Choose the audience’s language, select **Enable sound** and keep the board visible.
+2. Open `/staff` on the laptop, enter the assigned organization code and staff credentials and check that Counters 1 and 2 are available. Assign both to Normal for the first run. Choose **Room display** from the desk and open that link on the room screen. Choose the audience’s language, select **Enable sound** and keep the board visible.
 3. Disconnect USB from the Android phone. Use its browser camera or QR scanner and mobile data or Wi-Fi. Confirm the site has a trusted HTTPS address. Use a fresh ticket for each run.
 
 ## Two visitors, two counters

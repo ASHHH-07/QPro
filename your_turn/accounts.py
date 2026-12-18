@@ -160,8 +160,11 @@ def events():
     )
 
 
+@bp.get("/clinics")
 @bp.route("/platform", methods=["GET", "POST"])
 def platform():
+    if request.path == "/clinics":
+        return redirect(url_for(".platform"))
     if request.method == "GET":
         organizations = (
             identities.directory()
@@ -232,6 +235,18 @@ def organization(slug):
                     (org, org),
                 )
             identities.audit("Resumed access" if active else "Suspended access", slug)
+        elif action == "rename":
+            try:
+                name = db.clean_label(field("name"))
+            except ValueError as exc:
+                abort(400, str(exc))
+            if conn.execute(
+                "SELECT 1 FROM organizations WHERE name=? COLLATE NOCASE AND id!=? AND parent IS NULL",
+                (name, org),
+            ).fetchone():
+                abort(409, "That organization name is already in use.")
+            conn.execute("UPDATE organizations SET name=? WHERE id=?", (name, org))
+            identities.audit("Renamed organization", slug)
         elif action == "plan" and field("plan") in identities.PLANS:
             conn.execute("UPDATE organizations SET plan=? WHERE id=?", (field("plan"), org))
             identities.audit("Changed plan to " + field("plan"), slug)

@@ -1,4 +1,11 @@
 {
+  "Restart ticket numbering at 1?": "டிக்கெட் எண்ணை மீண்டும் 1 இலிருந்து தொடங்கவா?",
+  "All waiting and active tickets will close. Counters and categories will stay the same.": "காத்திருப்பில் உள்ள மற்றும் செயலில் உள்ள அனைத்து டிக்கெட்டுகளும் மூடப்படும். கவுண்டர்களும் வகைகளும் மாறாது.",
+  "Reset queue": "வரிசையை மீட்டமை",
+  "Queue reset. Numbering restarted at 1.": "வரிசை மீட்டமைக்கப்பட்டது. எண் மீண்டும் 1 இலிருந்து தொடங்குகிறது.",
+  "The queue changed. Review it and try again.": "வரிசை மாறிவிட்டது. சரிபார்த்து மீண்டும் முயலவும்.",
+  "Refreshing…": "புதுப்பிக்கப்படுகிறது…",
+  "Refreshed.": "புதுப்பிக்கப்பட்டது.",
   "Language": "மொழி",
   "Page actions": "பக்க விருப்பங்கள்",
   "Clinic reception": "மருத்துவமனை வரவேற்பு",

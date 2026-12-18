@@ -72,7 +72,7 @@
       <label for="issue-category" class="sr-only" data-t>Category</label>
       <select id="issue-category" disabled class="category-select" required></select>
       <label class="check priority"><input type="checkbox" id="priority"> <span data-t>Priority</span></label>
-      <button class="primary" id="issue" aria-disabled="true" data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
+      <button class="primary" id="issue" aria-disabled="true" disabled data-post="{{ url_for('.issue') }}">{{ icon('plus') }} <span data-t>Issue ticket</span></button>
     </div>
   </div>
   <p id="notice" role="alert" class="error" hidden></p>
@@ -86,6 +86,9 @@
         </div>
         <button type="button" id="reset-numbering" aria-haspopup="dialog" disabled>
           {{ icon('reset') }} <span data-t>Reset numbering</span>
+        </button>
+        <button type="button" id="reset-queue" aria-haspopup="dialog" disabled>
+          {{ icon('reset') }} <span data-t>Reset queue</span>
         </button>
       </div>
       <div id="missed" class="buttons" hidden></div>
@@ -116,6 +119,14 @@
   <div class="buttons">
     <button type="button" id="cancel-reset" data-t autofocus>Cancel</button>
     <button type="button" class="danger" id="confirm-reset" data-post="{{ url_for('.reset_numbering') }}" data-t>Yes, reset</button>
+  </div>
+</dialog>
+<dialog id="refresh-dialog" aria-labelledby="refresh-question" aria-describedby="reset-details">
+  <h2 id="refresh-question" data-t>Restart ticket numbering at 1?</h2>
+  <p id="reset-details" data-t>All waiting and active tickets will close. Counters and categories will stay the same.</p>
+  <div class="buttons">
+    <button id="cancel-queue-reset" data-t autofocus>Cancel</button>
+    <button id="confirm-queue-reset" data-post="{{ url_for('.reset_queue') }}" data-t>Reset queue</button>
   </div>
 </dialog>
 <dialog id="counter-editor" aria-labelledby="editor-title">

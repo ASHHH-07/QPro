@@ -24,6 +24,7 @@ Use **Python 3 with Flask**, **SQLite**, and **HTML, CSS, and JavaScript** serve
 | `GET /api/ticket` | Ticket token | Return that ticket's status, counter, and last update. |
 | `GET /api/staff/queue` | Staff session | Return waiting tickets and the active ticket at each counter. |
 | `POST /api/staff/tickets` | Staff session | Issue a ticket for a served `category` and return its number, category and private link. |
+| `POST /api/staff/queue/reset` | Reset permission | Confirm end of day with JSON `confirm: true` and the current integer `revision`. Close outstanding visits, clear subscriptions and start a new series at 1. |
 | `POST /api/staff/tickets/reset` | Staff session | Confirm a new numbering series when the queue is empty. The next ticket will be 1. |
 | `POST /api/staff/counters` | Staff session | Create a counter with a public `name` and `category`. Defaults to a numbered name and Normal. |
 | `POST /api/staff/counters/<id>/rename` | Staff session | Edit `category` or `name`. Send a null name to restore the numbered label. |
@@ -44,7 +45,8 @@ Use a sign-in page to establish the staff session. Protect staff actions against
 - Public calls include `number`, `counter` and, when set, `counter_name`. The private page and push use the same destination. Custom labels are displayed as entered. Names must be unique among current counters, fit in 32 characters and avoid automatic numbered labels. Staff changes use the same CSRF checks and serialized writes as ticket actions. A busy counter cannot be renamed or removed. The last counter cannot be removed.
 
 - The staff queue includes `numbering` with `series` and `next_number`. The reset POST requires the CSRF token, JSON `confirm: true` and the same `numbering` snapshot the operator saw. An outdated snapshot or any waiting or called ticket returns HTTP 409. Reset and issue use the same SQLite write lock. A reset only advances the series and sets the next public number to 1.
-- Run `init-db` with the app stopped to upgrade older local databases. Schema version 3 keeps existing ticket IDs, calls, subscriptions and links while making numbers unique within a series. Each series starts at 1. An unused reset at 0 advances to 1 during setup without changing any previously issued tickets. An existing queue continues from its last number until staff reset it.
+- The desk sends the current `run` when issuing and calling. A stale run or reset revision returns HTTP 409. Both reset actions are scoped to the signed-in workspace. Queue changes and revision increments commit together. Calls already handed to a push provider cannot be recalled.
+- If the database contains the clinic directory from main, use [offline conversion](CLINIC_UPGRADE.md) first. For older single queues and existing workspaces, back up the data and run `init-db` with the app stopped. Schema version 3 keeps existing ticket IDs, calls, subscriptions and links while making numbers unique within a series. Each series starts at 1. An unused reset at 0 advances to 1 during setup without changing any previously issued tickets. An existing queue continues from its last number until staff reset it.
 - Store `counters`, `tickets`, and `calls` in SQLite. A ticket has a public number within a series, an internal ID, a token hash, timestamps, and one status from `waiting`, `called`, and `closed`. A call links one ticket with a counter and has its own increasing call ID.
 - In one write transaction, verify the counter is free, select the oldest waiting ticket with the same category by issue order, change its status, and record its call. Enforce one active ticket per counter. Treat an already busy counter or an empty queue as a normal outcome and show staff what happened. [SQLite transactions](https://www.sqlite.org/lang_transaction.html)
 - The server keeps the official status. Ticket numbers are unique across categories within each series. The board uses the `X-Ticket-Series` response header to distinguish a reused number even if it missed the empty queue. The board receives active calls in call order and announces numbers absent from its previous snapshot. This handles a lower number called after a higher one without replaying existing calls. The personal page uses visible text and a live region for changes. [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
@@ -152,6 +154,16 @@ For Android development with a single authorized USB device or emulator, another
 ## Phase 4 deployment
 
 Both deployment options run one [Waitress server](https://flask.palletsprojects.com/en/stable/deploying/waitress/) on loopback with an alert sender in a background thread. The server initializes the schema on startup. Run one instance per data directory and leave the separate development sender off for this queue. Use only fictional tickets.
+
+### Railway
+
+The existing service follows `main`. Keep it unchanged during review. Before a future release, back up the entire volume and external keys, test rollback and identify whether the volume contains a [clinic directory](CLINIC_UPGRADE.md). Plan the cutover before merging into a branch with automatic deployments.
+
+- Build the repository Dockerfile. Its context excludes operator files and test fixtures. Use one instance and one private persistent volume. The container runs `python -m your_turn.serve` with the alert and maintenance worker in-process. Keep the app listener behind the HTTPS edge. Do not expose its backend port directly.
+- The launcher requires `RAILWAY_SERVICE_ID`, an absolute, existing `RAILWAY_VOLUME_MOUNT_PATH`, a valid `PORT` and either `RAILWAY_PUBLIC_DOMAIN` or an exact lowercase `YOUR_TURN_PUBLIC_ORIGIN` such as `https://queue.example.org`. Set `YOUR_TURN_DATA_DIR` to the converted folder on that volume when upgrading. The default is the mount root.
+- Protect the private volume, configure [separate credentials](WORKSPACES.md) and set a monitored `YOUR_TURN_VAPID_SUBJECT`. Supply a separate `QPRO_BACKUP_PASSPHRASE` of at least 20 characters for hosted automatic encrypted snapshots. Without it hosted scheduled backups are skipped. Monitor capacity, export backups off the volume and rehearse recovery.
+- Use `/healthz` for readiness. The probe host `healthcheck.railway.app` only serves GET and HEAD on that path. Monitor `/health` on the public HTTPS domain to check the worker too. The Railway listener accepts only the forwarded scheme. The app sees the proxy address for network throttling, so check shared limits and configure edge throttling before scaling.
+- Verify signed-out queue and board requests return 401, check the private display from **Room display**, and rehearse restart, backup, recovery and phone delivery with fictional tickets. The local Railway suite exercises Waitress on loopback without contacting the hosted service.
 
 ### Temporary Cloudflare demo
 

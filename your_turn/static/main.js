@@ -6,7 +6,8 @@ import { setupDesk } from "./desk.js";
 import { setupAlerts } from "./alerts.js";
 
 function setupTicket(page) {
-  const token = location.hash.slice(1);
+  const fragment = location.hash.slice(1);
+  const token = page.dataset.legacyOrg && fragment ? page.dataset.legacyOrg + "." + fragment : fragment;
   const ticketKey = /^(?:[0-9a-f]{32}\.)?[\w-]{43}$/;
   const alerts = setupAlerts(token);
   let ticket;
@@ -31,7 +32,7 @@ function setupTicket(page) {
     estimate.textContent = estimate.hidden ? "" : t("Ahead in your category") + " · " + ticket.ahead +
       (ticket.minutes == null ? "" : " · " + t("Estimated wait") + " " + ticket.minutes + " min");
     page.querySelector(".cancel-visit").hidden = estimate.hidden;
-    page.querySelector("#rating").hidden = ticket?.status !== "closed" || Boolean(ticket.rating);
+    page.querySelector("#rating").hidden = ticket?.status !== "closed" || !ticket.can_rate;
     const logo = page.querySelector(".org-logo");
     logo.hidden = !ticket?.logo;
     if (ticket?.logo) logo.src = ticket.logo;
@@ -79,8 +80,9 @@ function setupTicket(page) {
     form.addEventListener("submit", event => {
       event.preventDefault();
       const link = input.value.trim();
-      const prefix = location.origin + "/ticket#";
-      if (link.startsWith(prefix) && ticketKey.test(link.slice(prefix.length))) {
+      const local = link.startsWith(location.origin + "/ticket") ? link.slice(location.origin.length) : "";
+      if ((local.startsWith("/ticket#") && ticketKey.test(local.slice(8))) ||
+          /^\/ticket\/[0-9a-f]{16}#[\w-]{43}$/.test(local)) {
         input.value = "";
         location.replace(link);
       } else {

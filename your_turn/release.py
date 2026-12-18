@@ -18,6 +18,8 @@ def start():
     from . import create_app, maintenance, serve
     from .db import ensure_schema
 
+    if os.environ.get("RAILWAY_SERVICE_ID"):
+        raise SystemExit("Use python -m your_turn.serve with a persistent Railway volume.")
     origin = os.environ.get("YOUR_TURN_PUBLIC_ORIGIN")
     data = os.environ.get("YOUR_TURN_DATA_DIR")
     if not origin or not data or not Path(data).is_absolute():

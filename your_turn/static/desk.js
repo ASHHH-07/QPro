@@ -126,7 +126,12 @@ export function setupDesk(page) {
   const resetError = resetDialog.querySelector("[role=alert]");
   const nextNumber = page.querySelector("#next-number");
   const resetSuccess = page.querySelector("#reset-success");
-  let resetSnapshot;
+  const endQueue = page.querySelector("#reset-queue");
+  const endDialog = document.querySelector("#refresh-dialog");
+  const confirmQueue = endDialog.querySelector("#confirm-queue-reset");
+  const cancelQueue = endDialog.querySelector("#cancel-queue-reset");
+  endQueue.hidden = !rights.has("reset");
+  let resetSnapshot, resetRevision;
   const editor = document.querySelector("#counter-editor");
   const input = editor.querySelector("#counter-name");
   const cancel = editor.querySelector("#cancel-counter");
@@ -176,6 +181,7 @@ export function setupDesk(page) {
 
   function updateReset() {
     reset.disabled = writing || !connected || !previous;
+    endQueue.disabled = confirmQueue.disabled = reset.disabled;
     if (!resetDialog.open) return;
     const busy = previous.waiting.length || previous.counters.some(counter => counter.ticket_id);
     const changed = resetSnapshot.series !== previous.numbering.series ||
@@ -196,10 +202,10 @@ export function setupDesk(page) {
     for (const action of page.querySelectorAll("[data-post]")) {
       const empty = action.matches(".call") && !counts.has(action.closest("article").dataset.category);
       const missing = action.id === "issue" && !issueCategory.value;
+      action.disabled = !connected;
       action.setAttribute("aria-disabled", String(writing || !connected || empty || missing));
     }
     save.disabled = writing || !connected;
-    cancel.disabled = writing;
     add.disabled = writing || !connected;
     issueCategory.disabled = writing || !connected;
     for (const button of section.querySelectorAll(".counter-tools button")) {
@@ -282,6 +288,8 @@ export function setupDesk(page) {
   async function submit(button, data) {
     if (writing || !connected || button.getAttribute("aria-disabled") === "true") return;
     writing = true;
+    cancel.disabled = button === save;
+    let success;
     enableActions();
     error = null;
     displayError();
@@ -301,6 +309,8 @@ export function setupDesk(page) {
         error = (await response.json()).error;
       } else if (!response.ok) {
         throw new Error("Action failed");
+      } else if (button === confirmQueue) {
+        success = "Queue reset. Numbering restarted at 1.";
       } else if (button === confirmReset) {
         resetSuccess.hidden = false;
       } else if (button.id === "issue") {
@@ -314,14 +324,20 @@ export function setupDesk(page) {
     } catch {
       error = "Could not confirm the action. Check the queue before trying again.";
     } finally {
-      await refresh();
+      const saved = button === save && !editor.open;
+      cancel.disabled = false;
+      displayError();
+      await refresh({ success });
       writing = false;
       if (button === confirmReset) resetDialog.close();
       enableActions();
       if (button === confirmReset) reset.focus();
-      // An error must be actionable as soon as it is announced, including Escape.
+      if (button === confirmQueue) endQueue.focus();
       displayError();
-      if (button === save && !editor.open) {
+      if (button === save && !editor.open && !saved && document.activeElement === document.body) {
+        editing.opener.focus();
+      }
+      if (saved) {
         const target = editing.action !== "delete" &&
           section.querySelector(`[data-counter="${editing.counter.id}"] [data-manage="rename"]`);
         (target || add).focus();
@@ -336,7 +352,7 @@ export function setupDesk(page) {
     const action = button.dataset.manage;
     const counter = previous.counters.find(c => c.id === Number(button.closest("article")?.dataset.counter));
     const removing = action === "delete";
-    editing = { action, counter };
+    editing = { action, counter, opener: button };
     let slot = counter?.counter ?? 1;
     if (!counter) {
       for (const entry of previous.counters) {
@@ -384,14 +400,25 @@ export function setupDesk(page) {
     const button = event.target.closest("button");
     if (button?.id === "issue") {
       if (!issueCategory.value) return issueCategory.reportValidity();
-      submit(button, { category: issueCategory.value, priority: page.querySelector("#priority").checked });
+      submit(button, { run: previous.run, category: issueCategory.value, priority: page.querySelector("#priority").checked });
     } else if (button?.matches(".call")) {
-      submit(button, { category: button.closest("article").dataset.category });
+      submit(button, { run: previous.run, category: button.closest("article").dataset.category });
     } else if (button?.dataset.post) {
       if (button.dataset.service === "missed" && !window.confirm(t("Mark this ticket missed and free the counter?"))) return;
       submit(button);
     }
     if (button?.dataset.manage && !button.disabled) openEditor(button);
+  });
+  endQueue.addEventListener("click", () => {
+    resetRevision = previous.revision;
+    resetSuccess.hidden = notice.hidden = true;
+    endDialog.showModal();
+    cancelQueue.focus();
+  });
+  cancelQueue.addEventListener("click", () => endDialog.close());
+  confirmQueue.addEventListener("click", () => {
+    endDialog.close();
+    submit(confirmQueue, { confirm: true, revision: resetRevision });
   });
   reset.addEventListener("click", () => {
     resetSnapshot = previous.numbering;
@@ -408,7 +435,7 @@ export function setupDesk(page) {
   });
   cancel.addEventListener("click", () => editor.close());
   editor.addEventListener("close", () => { error = null; });
-  editor.addEventListener("cancel", event => { if (writing) event.preventDefault(); });
+  editor.addEventListener("cancel", event => { if (cancel.disabled) event.preventDefault(); });
   editor.querySelector("form").addEventListener("submit", event => {
     event.preventDefault();
     const data = { previous: editing.counter?.name, previous_category: editing.counter?.category };

@@ -59,7 +59,7 @@ def rehearse(directory, caddy):
         backend = free_port()
     origin = f"https://127.0.0.1:{port}"
     data = directory / "queue"
-    env = {k: v for k, v in os.environ.items() if not k.startswith("YOUR_TURN_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("YOUR_TURN_", "RAILWAY_", "QPRO_"))}
     env.update(
         APPDATA=str(directory), XDG_DATA_HOME=str(directory), XDG_CONFIG_HOME=str(directory),
         YOUR_TURN_PUBLIC_ORIGIN=origin, YOUR_TURN_PORT=str(backend), YOUR_TURN_DATA_DIR=str(data),

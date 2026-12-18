@@ -9,7 +9,7 @@ import requests
 from your_turn import push
 from your_turn.db import get_db
 
-from .test_queue import CALL, CLOSE, QueueCase
+from .test_queue import CALL, CLOSE, QUEUE, RESET, QueueCase
 
 URL = "/api/ticket/push"
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/test-device"
@@ -103,6 +103,18 @@ class PushTests(QueueCase):
                 self.assertIn(messages.get("Counter", "Counter") + " 2", payload["body"])
                 self.assertNotIn("{", payload["body"])
             self.assertFalse(get_db().execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_reset_cancels_pending_and_waiting_subscriptions(self):
+        self.change()
+        self.change(token=self.issue())
+        self.post(CALL.format(2))
+        revision = self.client.get(QUEUE).json["revision"]
+        response = self.client.post(RESET, headers=self.headers, json={"revision": revision, "confirm": True})
+        self.assertEqual(response.status_code, 204)
+        with self.app.app_context():
+            for table in ("pending_alerts", "push_subscriptions"):
+                self.assertIsNone(get_db().execute(f"SELECT * FROM {table}").fetchone())
+            self.assertIsNone(push.take_alert())
 
     def test_custom_counter_uses_public_number_in_push(self):
         self.post("/api/staff/counters/1/delete")

@@ -291,6 +291,7 @@ def details(token, result, name):
         prefix=prefs["prefix"],
         logo=prefs["logo"],
         rating=row["rating"],
+        can_rate=row["outcome"] == "served" and row["rating"] is None,
     )
     if row["outcome"] in ("missed", "cancelled"):
         result["status"] = row["outcome"]

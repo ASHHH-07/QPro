@@ -63,7 +63,21 @@ nav { gap: 18px; flex-wrap: wrap; }
   text-align: center;
   font-weight: 600;
 }
-body:has(#live.free) #connection:not(:empty) { background: var(--mint); color: var(--green); }
+body:has(#live.free) #connection:not(:empty) {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 20px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 92%;
+  padding: 10px 20px;
+  border: 1px solid #b4d7ca;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+  box-shadow: 0 4px 16px #173c351a;
+  pointer-events: none;
+}
 nav form { padding-inline-start: 24px; border-inline-start: 1px solid var(--line); }
 button, a {
   justify-content: center;
@@ -121,6 +135,7 @@ input {
 .login button { width: 100%; margin-top: 30px; }
 .error { background: #fff1ec; color: #972d16; border-radius: 10px; padding: 14px; margin: 16px 0; }
 .desk { padding-bottom: 44px; }
+.identity { text-transform: none; letter-spacing: .04em; overflow-wrap: anywhere; font-size: .9rem; }
 .heading { margin: 48px 0 34px; gap: 20px; }
 .heading > div:first-child { flex: 1 1 250px; }
 .heading .buttons { flex-wrap: wrap; justify-content: flex-end; }
@@ -170,8 +185,9 @@ input {
 }
 #next-number { color: var(--ink); font-size: 1.15rem; margin-inline-start: 4px; }
 #reset-success { color: var(--green); font-weight: 600; }
-#reset-numbering { font-size: .88rem; padding: 8px 12px; color: var(--ink); }
-#reset-numbering:enabled:hover { border-color: #a03223; color: #912e20; }
+#reset-queue, #reset-numbering { font-size: .88rem; padding: 8px 12px; color: var(--ink); }
+#reset-queue { color: #912e20; }
+#reset-queue:enabled:hover { border-color: #a03223; background: #fff3ef; }
 #reset-dialog .buttons { flex-wrap: wrap; }
 .count, .badge {
   display: inline-flex;
@@ -246,6 +262,16 @@ button:disabled, button[aria-disabled="true"], .call[aria-disabled="true"]:hover
 }
 dialog, .personal { width: min(460px, 92%); color: inherit; padding: 0; text-align: center; }
 dialog::backdrop { background: #0d292d80; }
+#refresh-dialog { padding: 28px; text-align: start; }
+#refresh-question { text-wrap: balance; }
+#refresh-dialog .buttons { margin-top: 24px; justify-content: flex-end; flex-wrap: wrap; }
+#confirm-queue-reset:enabled { color: white; background: #a23120; border-color: #a23120; }
+#confirm-queue-reset:enabled:hover { background: #812819; }
+[data-refresh][aria-busy] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-refresh][aria-busy] .icon { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
 dialog .text { position: absolute; inset-inline-end: 18px; top: 16px; padding: 5px; }
 .stub { background: var(--mint); padding: 44px 15px 32px; border-bottom: 2px dashed #b7d5c9; }
 .stub h1, .stub h2 { font-size: clamp(2.6rem, 9vw, 3.6rem); overflow-wrap: anywhere; }

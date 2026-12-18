@@ -58,3 +58,9 @@ CREATE TABLE IF NOT EXISTS support(
  reply TEXT, created INTEGER NOT NULL DEFAULT (unixepoch()));
 
 CREATE TABLE IF NOT EXISTS worker_status(id INTEGER PRIMARY KEY, maintenance INTEGER);
+
+-- Only imported clinics have old printed ticket paths.
+CREATE TABLE IF NOT EXISTS legacy_clinics(
+    clinic TEXT PRIMARY KEY NOT NULL,
+    org TEXT UNIQUE NOT NULL REFERENCES organizations(id)
+);

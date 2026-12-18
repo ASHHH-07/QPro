@@ -56,6 +56,7 @@ def protect_sessions():
                 permission = {
                     "main.manage_counter": "manage",
                     "main.reset_numbering": "reset",
+                    "main.reset_queue": "reset",
                     "main.service_action": "serve",
                     "main.issue": "issue",
                     "main.call_next": "serve",
@@ -70,6 +71,8 @@ def protect_sessions():
                 directory.bind(g.actor["org"])
                 # A different organization may have signed in from a second tab.
                 tab = request.headers.get("X-Desk-Session")
+                if request.headers.get("X-Desk-User", g.actor["username"]) != g.actor["username"]:
+                    abort(401)
                 if tab is not None and tab != session.get("csrf"):
                     abort(401)
     if request.method == "POST":
@@ -194,9 +197,10 @@ def display_data():
     }, {"X-Ticket-Series": str(snapshot["series"])}
 
 
+@bp.get("/ticket/<clinic>")
 @bp.get("/ticket")
-def ticket():
-    return render_template("ticket.html")
+def ticket(clinic=None):
+    return render_template("ticket.html", legacy_org=directory.legacy_org(clinic) if clinic else "")
 
 
 @bp.get("/ticket-worker.js")
@@ -214,8 +218,9 @@ def board_data():
     return result, {"X-Ticket-Series": str(snapshot["series"])}
 
 
+@bp.get("/api/ticket/<clinic>")
 @bp.get("/api/ticket")
-def ticket_data():
+def ticket_data(clinic=None):
     token, name = directory.bind_ticket()
     row = db.find_ticket(token)
     if row is None:
@@ -229,8 +234,9 @@ def ticket_data():
     return row
 
 
+@bp.route("/api/ticket/<clinic>/push", methods=["GET", "PUT", "DELETE"])
 @bp.route("/api/ticket/push", methods=["GET", "PUT", "DELETE"])
-def ticket_push():
+def ticket_push(clinic=None):
     token, _ = directory.bind_ticket()
     if request.method in ("GET", "HEAD"):
         return push.settings(token, request.headers.get("X-Subscription-ID"))
@@ -247,6 +253,16 @@ def ticket_push():
 @bp.get("/api/staff/queue")
 def staff_queue():
     return db.queue()
+
+
+@bp.post("/api/staff/queue/reset")
+def reset_queue():
+    data = staff_data()
+    revision = data.get("revision")
+    if data.get("confirm") is not True or type(revision) is not int or not 0 <= revision < 2**63:
+        abort(400, "Invalid request.")
+    db.reset_queue(revision)
+    return "", 204
 
 
 @bp.post("/api/staff/tickets/reset")
@@ -270,7 +286,9 @@ def issue():
     entitlement(g.actor["valid_until"])
     data = staff_data()
     category = data.get("category")
-    number, token = db.issue(category, priority=data.get("priority") is True)
+    number, token = db.issue(
+        category, priority=data.get("priority") is True, expected_run=data.get("run")
+    )
     if g.actor["org"] != directory.LOCAL:
         token = g.actor["org"] + "." + token
     origin = current_app.config.get("PUBLIC_ORIGIN") or request.host_url.rstrip("/")
@@ -319,7 +337,8 @@ def manage_counter(counter_id=None, action=None):
 def call_next(counter_id):
     validate_id(counter_id)
     try:
-        return db.call_next(counter_id, staff_data().get("category"))
+        data = staff_data()
+        return db.call_next(counter_id, data.get("category"), data.get("run"))
     except LookupError:
         abort(404, "Counter not found.")
 

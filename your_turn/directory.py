@@ -171,18 +171,32 @@ def bind_display():
     return row["name"]
 
 
+def legacy_org(clinic):
+    if not re.fullmatch("[a-f0-9]{16}", clinic):
+        abort(404)
+    row = directory().execute(
+        "SELECT org FROM legacy_clinics JOIN enabled_orgs ON id=org WHERE clinic=?", (clinic,)
+    ).fetchone()
+    if not row:
+        abort(404)
+    return row["org"]
+
+
 def bind_ticket():
     match = re.fullmatch(
         r"Bearer (?:([0-9a-f]{32})\.)?([A-Za-z0-9_-]{43})", request.headers.get("Authorization", "")
     )
     if not match:
         abort(401, "Invalid ticket link.")
-    org = match[1] or LOCAL
+    clinic = request.view_args.get("clinic")
+    if clinic and match[1]:
+        abort(401, "Invalid ticket link.")
+    org = legacy_org(clinic) if clinic else match[1] or LOCAL
     row = directory().execute("SELECT name FROM enabled_orgs WHERE id=?", (org,)).fetchone()
     if not row:
         abort(401, "Invalid ticket link.")
     bind(org)
-    return match[2], row["name"] if match[1] else None
+    return match[2], row["name"] if org != LOCAL else None
 
 
 def digest(value):

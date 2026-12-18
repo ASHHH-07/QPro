@@ -89,3 +89,22 @@ CREATE TABLE IF NOT EXISTS join_requests(
 CREATE TABLE IF NOT EXISTS issued_ids(
  id INTEGER PRIMARY KEY CHECK(id=1), last_id INTEGER NOT NULL);
 INSERT OR IGNORE INTO issued_ids SELECT 1,coalesce(max(id),0) FROM tickets;
+
+-- Revisions protect the operator's confirmation across simultaneous desks.
+CREATE TABLE IF NOT EXISTS queue_state (
+    id INTEGER PRIMARY KEY CHECK (id=1),
+    revision INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO queue_state (id) VALUES (1);
+CREATE TRIGGER IF NOT EXISTS issued_revision AFTER INSERT ON tickets
+BEGIN UPDATE queue_state SET revision=revision+1; END;
+CREATE TRIGGER IF NOT EXISTS status_revision AFTER UPDATE OF status ON tickets
+BEGIN UPDATE queue_state SET revision=revision+1; END;
+CREATE TRIGGER IF NOT EXISTS series_revision AFTER UPDATE OF series ON ticket_numbering
+BEGIN UPDATE queue_state SET revision=revision+1; END;
+CREATE TRIGGER IF NOT EXISTS recall_revision AFTER UPDATE OF repeats ON service
+BEGIN UPDATE queue_state SET revision=revision+1; END;
+CREATE TRIGGER IF NOT EXISTS counter_revision AFTER UPDATE ON counters
+BEGIN UPDATE queue_state SET revision=revision+1; END;
+CREATE TRIGGER IF NOT EXISTS new_counter_revision AFTER INSERT ON counters
+BEGIN UPDATE queue_state SET revision=revision+1; END;

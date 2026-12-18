@@ -50,6 +50,21 @@ def verify_call(board, language, clips):
         assert first["when"] + first["duration"] <= second["when"]
 
 
+def check_desk_reset(desk):
+    button = desk.locator("#reset-queue")
+    dialog = desk.get_by_role("dialog", name="Restart ticket numbering at 1?")
+    button.click()
+    cancel = dialog.get_by_role("button", name="Cancel")
+    expect(cancel).to_be_focused()
+    cancel.click()
+    expect(button).to_be_focused()
+    expect(desk.locator("#connection")).to_be_empty()
+    button.press("Enter")
+    expect(dialog).to_be_visible()
+    desk.keyboard.press("Escape")
+    expect(button).to_be_focused()
+
+
 def check_ticket_accessibility(page):
     region = page.get_by_role("status").filter(has_text="Go to Counter 2")
     expect(region).to_have_attribute("aria-atomic", "true")
@@ -67,6 +82,7 @@ def check_ticket_accessibility(page):
     assert button.evaluate("button => getComputedStyle(button).outlineStyle !== 'none'")
     with page.expect_response("**/api/ticket"):
         page.keyboard.press("Enter")
+    expect(page.locator("#connection")).to_have_text("अपडेट हो गया।")
     expect(button).to_be_focused()
     page.reload()
     expect(page.locator("#status")).to_have_text("काउंटर 2 पर जाएँ")
@@ -112,6 +128,7 @@ def exercise(browser, origin, password):
     expect(board.locator("#live")).to_have_text("Live")
     expect(board.get_by_text("No active calls")).to_be_visible()
     board.get_by_role("button", name="Enable sound").click()
+    check_desk_reset(desk)
     other = context.new_page()
     other.goto(origin + "/staff")
     visitors = []

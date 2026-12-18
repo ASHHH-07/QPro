@@ -81,7 +81,7 @@ class ProductTests(OrganizationCase):
         self.activate(code)
         staff = self.login("north", "assistant")
         self.issue_for(staff)
-        for path in (CALL.format(1), "/api/staff/counters", ISSUE + "/reset"):
+        for path in (CALL.format(1), "/api/staff/counters", ISSUE + "/reset", QUEUE + "/reset"):
             self.assertEqual(self.form(staff, path).status_code, 403)
         for path in ("/business", "/reports", "/workspace", "/billing"):
             self.assertEqual(staff.get(path).status_code, 403)

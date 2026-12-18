@@ -2,7 +2,7 @@
 
 QPro helps people take a number and find the right counter when called. Each service category has its own waiting list. A new desk starts with Counter 1 and Counter 2 in **Normal**.
 
-Android notifications passed both the USB test and the public HTTPS retest. The two-ticket browser rehearsal also passed. See the [progress tracker](PROGRESS.md) for the remaining operator check and device details.
+This branch is for [local review](REVIEW.md). The [Railway demo](https://qpro.up.railway.app/login) runs separately from `main`. See [progress](PROGRESS.md) for test results and outstanding device checks. Before releasing over an existing clinic installation, follow the [offline migration guide](CLINIC_UPGRADE.md).
 
 ## Review the finished branch
 
@@ -10,7 +10,7 @@ Run `.\.venv\Scripts\python.exe -m your_turn.review` after installing the requir
 
 ## Manage organizations
 
-See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, subscription plans, billing and business support. Each organization has an independent desk, team, display link and ticket sequence. Existing accounts use the organization code `local`.
+See the [organization setup and review guide](WORKSPACES.md) for sign-in details, staff invitations, access controls and backup instructions. The Super Admin manages registrations, organizations, subscription plans, billing and business support. Each organization has an independent desk, team, display link and ticket sequence. The original desk uses the organization code `local`. Imported clinics keep their individual codes.
 
 Open **Room display** from the signed-in desk. Hosted servers require the private link from the start. The old public board in local mode stops working when a second organization is added. For a walkthrough with disposable organizations, run `.\.venv\Scripts\python.exe -m tests.browser_organizations` after installing the test dependencies.
 
@@ -37,7 +37,9 @@ If the demo is stopped, follow the [launch instructions](TECHNICAL_GUIDE.md#temp
 
 On the staff desk, finish all waiting and active tickets. Under **Waiting list**, select **Reset numbering**. Check the confirmation and choose **Yes, reset**. **Next ticket** changes to **1**. The next visitor receives Ticket 1, then 2, 3 and so on across all categories.
 
-Choose **Cancel** or press Escape to leave the numbering unchanged. The reset is manual. Midnight and server restarts do not trigger it. Counters, categories, past calls and private ticket links are preserved.
+If visits remain unfinished and the day must end, choose **Reset queue**. Confirm only after checking the waiting list and open calls. This closes all outstanding tickets in the current workspace and clears queued alerts. Another desk changing the queue invalidates your confirmation. **Refresh** only reads the latest queue.
+
+Both resets require reset permission. Cancel or press Escape to leave the queue alone. Both preserve counters, categories, accounts, history and original ticket expiry times. Automatic daily numbering is optional in **Workspace** and waits for an empty queue.
 
 ## Route tickets by category
 

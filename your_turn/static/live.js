@@ -7,9 +7,11 @@ const interrupted = "Updates interrupted. Information may be out of date. Retryi
 // newer snapshot, including the read immediately after a staff action.
 export function watch(url, { render, options = {}, unauthorized, connectionChanged }) {
   const banner = document.querySelector("#connection");
+  const button = document.querySelector("[data-refresh]");
   const badge = document.querySelector("#live");
   let state = "Connecting…";
-  let current, timer, restoredTimer;
+  let current, timer, messageTimer;
+  let message = "";
   let stopped = false;
 
   function display() {
@@ -17,19 +19,21 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
     badge.lang = document.documentElement.lang;
     badge.textContent = t(state);
     badge.classList.toggle("free", state === "Live");
-    banner.textContent = state === interrupted ? t(interrupted) : "";
+    banner.textContent = state === interrupted ? t(interrupted) : t(message);
+  }
+
+  function showMessage(text, temporary = false) {
+    clearTimeout(messageTimer);
+    message = text;
+    display();
+    if (temporary) messageTimer = setTimeout(() => showMessage(""), 3500);
   }
 
   function setState(next) {
     if (state === next) return;
     const restored = state === interrupted && next === "Live";
     state = next;
-    clearTimeout(restoredTimer);
-    display();
-    if (restored) {
-      banner.textContent = t("Updates restored.");
-      restoredTimer = setTimeout(display, 3500);
-    }
+    showMessage(restored ? "Updates restored." : "", restored);
     connectionChanged?.(next === "Live");
   }
 
@@ -37,22 +41,28 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
     clearTimeout(timer);
     current?.abort();
     current = null;
+    if (button?.hasAttribute("aria-busy")) button.removeAttribute("aria-busy");
+    if (message === "Refreshing…") showMessage("");
   }
 
-  async function refresh() {
+  async function refresh({ success } = {}) {
     pause();
     if (stopped) return;
     if (!navigator.onLine) setState(interrupted);
     if (document.hidden || !navigator.onLine) return;
     const request = new AbortController();
     current = request;
+    if (success) {
+      button?.setAttribute("aria-busy", "true");
+      showMessage("Refreshing…");
+    }
     const timeout = setTimeout(() => request.abort(), 8000);
     try {
       const response = await fetch(url, {
         ...options, signal: request.signal, cache: "no-store", redirect: "error",
       });
       if (current !== request) return;
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         stopped = true;
         setState("");
         unauthorized();
@@ -63,13 +73,15 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
       if (current !== request) return;
       render(data, response.headers);
       setState("Live");
+      if (success) showMessage(success, true);
     } catch {
       if (current === request) setState(interrupted);
     } finally {
       clearTimeout(timeout);
-      if (current === request && !stopped) {
+      if (current === request) {
         current = null;
-        timer = setTimeout(refresh, interval);
+        button?.removeAttribute("aria-busy");
+        if (!stopped) timer = setTimeout(refresh, interval);
       }
     }
   }
@@ -80,7 +92,9 @@ export function watch(url, { render, options = {}, unauthorized, connectionChang
   window.addEventListener("offline", refresh);
   window.addEventListener("pagehide", pause);
   window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
-  document.querySelector("[data-refresh]").addEventListener("click", refresh);
+  button?.addEventListener("click", () => {
+    if (!button.hasAttribute("aria-busy")) refresh({ success: "Refreshed." });
+  });
   display();
   refresh();
   return refresh;

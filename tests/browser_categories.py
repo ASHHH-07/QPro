@@ -89,6 +89,10 @@ def check_categories(browser, origin, password):
         assert labels.keys() == reference.keys()
         choose(desk, code)
         choose(visitor, code)
+        desk.locator("#reset-queue").click()
+        expect(desk.locator("#refresh-question")).to_have_text(labels["Restart ticket numbering at 1?"])
+        assert desk.locator("#refresh-dialog").evaluate("d => d.scrollWidth <= d.clientWidth")
+        desk.keyboard.press("Escape")
         expect(desk.locator("#issue")).to_have_text(labels["Issue ticket"])
         expect(visitor.locator("#status")).to_have_text(
             labels["Go to {destination}"].format(destination=labels["Counter"] + " 1")
@@ -97,6 +101,22 @@ def check_categories(browser, origin, password):
             assert page.title().endswith(" · QPro")
             expect(page.locator("html")).to_have_attribute("dir", "rtl" if code == "ar" else "ltr")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (code, page.title())
+
+    choose(desk, "en")
+    choose(visitor, "en")
+    issue("Normal")
+    desk.locator("#reset-queue").click()
+    desk.locator("#confirm-queue-reset").click()
+    expect(desk.locator("#connection")).to_have_text("Queue reset. Numbering restarted at 1.")
+    expect(desk.locator("#reset-queue")).to_be_focused()
+    expect(desk.locator(".count")).to_have_text("0")
+    expect(desk.locator(".counter .free:visible")).to_have_count(2)
+    expect(categories.locator("option")).to_have_text(["Select category", "Normal", "Homeo"])
+    expect(visitor.locator("#status")).to_have_text("Closed", timeout=8000)
+    expect(board.locator(".calls > div")).to_have_count(0, timeout=8000)
+    visitor.goto(issue("Homeo"))
+    expect(visitor.locator("#ticket-number")).to_have_text("Ticket 1")
+    expect(visitor.locator("#status")).to_have_text("Waiting")
 
     # Use a fresh snapshot for each audio pack and check playback through
     # the end of the language-specific direction for counter 13.
